@@ -52,5 +52,3 @@ All repeatable content lives in structured JavaScript arrays at the top of each 
 - **Percentile Bands & Cutoffs:** `PERCENTILE_BANDS_DATA` and `CUTOFF_TIERS_DATA` in `planner/planner.js`
 - **Feedback & Complaints:** `FEEDBACK_TOPICS_DATA` and `TARGET_EMAIL` in `join/join.js`
 
-## Deploy & Host (Zero Build Step)
-Deploy the entire `mhtcet-unlocked/` folder directly to Netlify Drop, GitHub Pages, Vercel (`Other`, no build command), or Cloudflare Pages.
