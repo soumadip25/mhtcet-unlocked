@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-root=".." data-page="join">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact Us | MHTCET Unlocked</title>
+  <meta name="description" content="Contact MHTCET Unlocked with questions, notes requests, feedback, or complaints.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../static/css/common.css">
+  <link rel="stylesheet" href="join.css">
+  <script src="../static/js/common.js" defer></script>
+  <script src="join.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-banner">
+      <div class="container">
+        <h1><span class="cet-highlight">Contact</span> us</h1>
+        <p>
+          Reach out with questions on MHT-CET or HSC Board preparation, request notes or question banks, or report an issue on the website.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container join-grid">
+        <div class="join-info">
+          <h2>How we can help</h2>
+          <p>
+            Choose a topic and send your message using the contact form.
+          </p>
+
+          <div id="feedback-topics-list" class="roles-list"></div>
+
+          <div class="contact-channels">
+            <h3>Direct channels</h3>
+            <ul id="contact-channels-list" class="channels-list"></ul>
+          </div>
+        </div>
+
+        <div class="join-form-card">
+          <h2>Send us a message</h2>
+          <p class="form-sub">Fill out the details below and we will prepare your message to send.</p>
+
+          <form id="feedback-form" novalidate>
+            <div id="feedback-error-summary" class="form-feedback error-feedback" tabindex="-1" role="alert" hidden></div>
+
+            <div class="field-group">
+              <label for="sender-name">Full name</label>
+              <input type="text" id="sender-name" name="name" autocomplete="name" placeholder="Your Name" required>
+            </div>
+
+            <div class="field-group">
+              <label for="sender-email">Your email address</label>
+              <input type="email" id="sender-email" name="email" autocomplete="email" placeholder="email@example.com" required>
+            </div>
+
+            <div class="field-group">
+              <label for="submission-type">Topic</label>
+              <select id="submission-type" name="type"></select>
+            </div>
+
+            <div class="field-group">
+              <label for="affected-section">Related page or subject (optional)</label>
+              <input type="text" id="affected-section" name="section" placeholder="e.g. Physics Notes, Score Planner, CAP Roadmap">
+            </div>
+
+            <div class="field-group">
+              <label for="sender-message">Message</label>
+              <textarea id="sender-message" name="message" rows="4" placeholder="Write your question, request, feedback, or issue clearly..." required></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="feedback-submit-btn" class="btn btn-primary">Send Message</button>
+            </div>
+            <p class="form-helper">
+              Opens your default email app with the subject and message pre-filled, plus a copyable fallback.
+            </p>
+          </form>
+
+          <div id="feedback-success" class="form-feedback success-feedback" tabindex="-1" hidden>
+            <h3>Message ready to send</h3>
+            <p id="feedback-success-text"></p>
+            <div class="success-actions">
+              <a id="mailto-fallback-link" href="#" class="btn btn-primary">Open Email App</a>
+              <button type="button" id="copy-feedback" class="btn btn-secondary">Copy Message</button>
+              <button type="button" id="reset-feedback" class="btn btn-text">Write another message</button>
+            </div>
+            <span id="copy-status" class="copy-status" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

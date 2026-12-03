@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" width="560" height="400" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">MHT-CET Exam to CAP Admission Flow</title>
+  <desc id="diagram-desc">Four connected stages showing Syllabus Split (20% Class 11, 80% Class 12), 200-Mark CBT Exam, State Merit Rank, and CAP Rounds I to III Seat Allotment.</desc>
+  <rect x="0" y="0" width="560" height="400" rx="16" fill="#0F2347"/>
+  <rect x="16" y="16" width="528" height="368" rx="12" fill="#132A54" stroke="#2B4C84" stroke-width="1.5"/>
+
+  <text x="36" y="52" fill="#FACC15" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2">MHT-CET TO COLLEGE SEAT</text>
+  <text x="36" y="76" fill="#F1F5F9" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700">Four-Stage Admission Path</text>
+
+  <!-- Stage 1 -->
+  <rect x="36" y="100" width="232" height="114" rx="10" fill="#EFF5FB"/>
+  <rect x="48" y="114" width="28" height="24" rx="6" fill="#0A4DA2"/>
+  <text x="62" y="131" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">01</text>
+  <text x="86" y="131" fill="#0F2347" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Syllabus &amp; Prep</text>
+  <text x="48" y="156" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">20% Class XI + 80% Class XII</text>
+  <text x="48" y="176" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">PCM or PCB (Maharashtra Board)</text>
+  <rect x="48" y="190" width="164" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="48" y="190" width="33" height="8" rx="4" fill="#FACC15"/>
+  <rect x="83" y="190" width="129" height="8" rx="4" fill="#0A4DA2"/>
+
+  <!-- Arrow 1->2 -->
+  <path d="M272 157 L288 157" stroke="#FACC15" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M284 152 L290 157 L284 162" fill="none" stroke="#FACC15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Stage 2 -->
+  <rect x="292" y="100" width="232" height="114" rx="10" fill="#EFF5FB"/>
+  <rect x="304" y="114" width="28" height="24" rx="6" fill="#0A4DA2"/>
+  <text x="318" y="131" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">02</text>
+  <text x="342" y="131" fill="#0F2347" font-family="system-ui, sans-serif" font-size="15" font-weight="700">200-Mark CBT</text>
+  <text x="304" y="156" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">180 Minutes, Two 90-Min Slots</text>
+  <text x="304" y="176" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">Zero Negative Marking</text>
+  <text x="304" y="198" fill="#0A4DA2" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Physics + Chem + Maths/Bio</text>
+
+  <!-- Connector 2->3 -->
+  <path d="M408 218 L408 236 L152 236 L152 246" fill="none" stroke="#93C5FD" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- Stage 3 -->
+  <rect x="36" y="250" width="232" height="112" rx="10" fill="#EFF5FB"/>
+  <rect x="48" y="264" width="28" height="24" rx="6" fill="#0A4DA2"/>
+  <text x="62" y="281" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">03</text>
+  <text x="86" y="281" fill="#0F2347" font-family="system-ui, sans-serif" font-size="15" font-weight="700">CAP Registration</text>
+  <text x="48" y="306" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">Scrutiny &amp; Document Check</text>
+  <text x="48" y="326" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">Provisional &amp; Final Merit Rank</text>
+  <text x="48" y="346" fill="#92400E" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Raise Grievances on Time</text>
+
+  <!-- Arrow 3->4 -->
+  <path d="M272 306 L288 306" stroke="#FACC15" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M284 301 L290 306 L284 311" fill="none" stroke="#FACC15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Stage 4 -->
+  <rect x="292" y="250" width="232" height="112" rx="10" fill="#FFFBEB" stroke="#FACC15" stroke-width="2"/>
+  <rect x="304" y="264" width="28" height="24" rx="6" fill="#0F2347"/>
+  <text x="318" y="281" text-anchor="middle" fill="#FACC15" font-family="system-ui, sans-serif" font-size="13" font-weight="700">04</text>
+  <text x="342" y="281" fill="#0F2347" font-family="system-ui, sans-serif" font-size="15" font-weight="700">CAP Rounds I-III</text>
+  <text x="304" y="306" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">Preference Order (1 to 300)</text>
+  <text x="304" y="326" fill="#3B4D6B" font-family="system-ui, sans-serif" font-size="13">Freeze / Betterment Decision</text>
+  <text x="304" y="346" fill="#0F2347" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Institute Reporting &amp; Admission</text>
+</svg>

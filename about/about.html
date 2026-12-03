@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-root=".." data-page="about">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About &amp; Notes Library | MHTCET Unlocked</title>
+  <meta name="description" content="Learn about MHTCET Unlocked and filter structured notes and question banks for both Maharashtra HSC Board exams and MHT-CET.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../static/css/common.css">
+  <link rel="stylesheet" href="about.css">
+  <script src="../static/js/common.js" defer></script>
+  <script src="about.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-banner">
+      <div class="container">
+        <h1>About <span class="cet-highlight">MHTCET Unlocked</span></h1>
+        <p>
+          A student-led study and admission platform providing structured notes and chapter-wise question banks for both Maharashtra HSC Board exams and MHT-CET.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container about-layout">
+        <div class="about-story">
+          <h2>Why we cover Boards and MHT-CET together</h2>
+          <p>
+            Approximately 80% of the MHT-CET syllabus comes directly from Class XII Maharashtra State Board textbooks, with the remaining 20% drawn from core Class XI concepts. Treating Board preparation and CET preparation as separate workloads causes burnout and duplicate revision.
+          </p>
+          <p>
+            MHTCET Unlocked pairs Board-aligned theory and derivation notes with MHT-CET objective question banks so students build strong conceptual depth once and apply it to both descriptive Board papers and timed CBT exams.
+          </p>
+        </div>
+
+        <dl id="about-pillars" class="about-pillars"></dl>
+      </div>
+    </section>
+
+    <section id="library" class="section section-alt">
+      <div class="container">
+        <div class="resource-vault">
+          <div class="vault-header">
+            <div>
+              <h2>Notes &amp; question bank library</h2>
+              <p>Filter by exam focus (HSC Boards or MHT-CET), resource type, or subject to preview chapter coverage.</p>
+            </div>
+            <div class="vault-filters">
+              <div class="field-group">
+                <label for="res-exam">Exam focus</label>
+                <select id="res-exam">
+                  <option value="ALL">Boards &amp; MHT-CET</option>
+                  <option value="Boards">HSC Boards</option>
+                  <option value="MHT-CET">MHT-CET</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="res-type">Resource type</label>
+                <select id="res-type">
+                  <option value="ALL">Notes &amp; Question Banks</option>
+                  <option value="Notes">Notes</option>
+                  <option value="Question Bank">Question Bank</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="res-subject">Subject</label>
+                <select id="res-subject">
+                  <option value="ALL">All subjects</option>
+                  <option value="Physics">Physics</option>
+                  <option value="Chemistry">Chemistry</option>
+                  <option value="Mathematics">Mathematics</option>
+                  <option value="Biology">Biology</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="resource-loading" class="state-box" hidden>
+            <p class="loading-text">Filtering notes and question banks...</p>
+          </div>
+
+          <div id="resource-empty" class="state-box" hidden>
+            <h3>No matching study packs</h3>
+            <p>No notes or question banks matched your selected exam, type, and subject filters.</p>
+            <button type="button" id="resource-reset" class="btn btn-secondary">Show all resources</button>
+          </div>
+
+          <div id="resource-grid" class="resource-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <dialog id="reader-dialog" class="reader-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <span id="dialog-category" class="dialog-category"></span>
+        <button type="button" id="dialog-close" class="dialog-close" aria-label="Close preview">Close</button>
+      </div>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-meta" class="dialog-meta"></p>
+      <div id="dialog-body" class="dialog-body"></div>
+    </div>
+  </dialog>
+</body>
+</html>

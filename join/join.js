@@ -1,0 +1,128 @@
+(() => {
+  "use strict";
+  const { el } = window.MHTCET;
+  const TARGET_EMAIL = "ssoumadip2@gmail.com";
+
+  // Paste a new contact topic object here without editing join.html.
+  const FEEDBACK_TOPICS_DATA = [
+    {
+      value: "General Question",
+      label: "General Question",
+      title: "Exam & Admission Questions",
+      description: "Ask about MHT-CET eligibility, HSC Board overlap, CAP verification steps, or using the score planner."
+    },
+    {
+      value: "Notes & Question Bank Request",
+      label: "Notes & Question Bank Request",
+      title: "Notes & Question Bank Requests",
+      description: "Request specific HSC Board or MHT-CET chapter notes, question banks, or flag syllabus corrections."
+    },
+    {
+      value: "Feedback / Complaint",
+      label: "Feedback / Complaint",
+      title: "Feedback & Issue Reports",
+      description: "Report broken links, formula typos, cutoff discrepancies, or share suggestions to improve the website."
+    }
+  ];
+  const EXTRA_CATEGORIES = [{ value: "CAP Roadmap / Cutoff Correction", label: "CAP Roadmap / Cutoff Correction" }];
+
+  // TODO: Set your public contact email and Instagram profile URL in CONTACT_CHANNELS_DATA below.
+  const CONTACT_CHANNELS_DATA = [
+    { label: "Email", display: "mhtcetunlocked@gmail.com", href: "mhtcetunlocked@gmail.com" },
+    { label: "Instagram", display: "INSTAGRAM", href: "https://www.instagram.com/mhtcetunlocked?bqrl=MXQ3YzR6ZTZpNWVqeA==", external: true }
+  ];
+
+  document.getElementById("feedback-topics-list")?.replaceChildren(...FEEDBACK_TOPICS_DATA.map((t) =>
+    el("article", { class: "role-item" }, el("h3", null, t.title), el("p", null, t.description))
+  ));
+
+  document.getElementById("contact-channels-list")?.replaceChildren(...CONTACT_CHANNELS_DATA.map((c) =>
+    el("li", null, `${c.label}: `,
+      c.href
+        ? el("a", { href: c.href, ...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {}) }, c.display)
+        : el("code", null, c.display)
+    )
+  ));
+
+  const fieldType = document.getElementById("submission-type");
+  fieldType?.replaceChildren(...[...FEEDBACK_TOPICS_DATA, ...EXTRA_CATEGORIES].map((o) =>
+    el("option", { value: o.value }, o.label)
+  ));
+
+  const form = document.getElementById("feedback-form");
+  const errorSummary = document.getElementById("feedback-error-summary");
+  const successBox = document.getElementById("feedback-success");
+  const mailtoLink = document.getElementById("mailto-fallback-link");
+  const copyStatus = document.getElementById("copy-status");
+  const fieldName = document.getElementById("sender-name");
+  const fieldEmail = document.getElementById("sender-email");
+  const fieldSection = document.getElementById("affected-section");
+  const fieldMessage = document.getElementById("sender-message");
+  let formattedMsg = "";
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameVal = fieldName.value.trim();
+    const emailVal = fieldEmail.value.trim();
+    const sectionVal = fieldSection.value.trim();
+    const messageVal = fieldMessage.value.trim();
+    const typeVal = fieldType.value;
+
+    const checks = [
+      [fieldName, nameVal.length >= 2, "Enter your full name (at least 2 characters)."],
+      [fieldEmail, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal), "Enter a valid email address (for example, email@example.com)."],
+      [fieldMessage, messageVal.length >= 10, "Describe your feedback or complaint in at least 10 characters."]
+    ];
+    const errors = checks.filter(([f, ok]) => { f.setAttribute("aria-invalid", String(!ok)); return !ok; }).map(([, , msg]) => msg);
+
+    if (errors.length > 0) {
+      errorSummary.hidden = false;
+      errorSummary.replaceChildren(
+        el("strong", null, "Please fix the following before sending:"),
+        el("ul", null, ...errors.map((m) => el("li", null, m)))
+      );
+      errorSummary.focus();
+      return;
+    }
+
+    errorSummary.hidden = true;
+    const subject = `[MHTCET Unlocked] ${typeVal} from ${nameVal}`;
+    formattedMsg = [
+      `MHTCET Unlocked: ${typeVal}`,
+      `From: ${nameVal} (${emailVal})`,
+      `Affected Page / Topic: ${sectionVal || "Not specified"}`,
+      "",
+      "Details:",
+      messageVal
+    ].join("\n");
+
+    const href = `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(formattedMsg)}`;
+    mailtoLink.href = href;
+    window.location.href = href;
+
+    form.hidden = true;
+    successBox.hidden = false;
+    document.getElementById("feedback-success-text").textContent =
+      `Your ${typeVal.toLowerCase()} from ${nameVal} has been prepared. If your email app did not open automatically, click Open Email App or copy the message below.`;
+    copyStatus.textContent = "";
+    successBox.focus();
+  });
+
+  document.getElementById("copy-feedback").addEventListener("click", async () => {
+    if (!formattedMsg) return;
+    try {
+      await navigator.clipboard.writeText(formattedMsg);
+      copyStatus.textContent = "Message copied to clipboard.";
+    } catch {
+      copyStatus.textContent = "Clipboard access unavailable in this browser context.";
+    }
+  });
+
+  document.getElementById("reset-feedback").addEventListener("click", () => {
+    form.reset();
+    [fieldName, fieldEmail, fieldMessage].forEach((f) => f.removeAttribute("aria-invalid"));
+    successBox.hidden = true;
+    form.hidden = false;
+    fieldName.focus();
+  });
+})();

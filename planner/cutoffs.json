@@ -1,0 +1,92 @@
+{
+  "PCM": {
+    "label": "PCM (Engineering / Tech)",
+    "rows": [
+      {
+        "college": "COEP Technological University, Pune",
+        "tierKey": "autonomous",
+        "tierLabel": "State Autonomous / Top Govt",
+        "branch": "Computer Engineering / IT",
+        "band": "99.6+ %ile (Reference Band)",
+        "note": "Verify CAP Round I-III PDFs on fe.mahacet.org"
+      },
+      {
+        "college": "VJTI Mumbai",
+        "tierKey": "autonomous",
+        "tierLabel": "State Autonomous / Top Govt",
+        "branch": "Electronics & Telecommunication (ENTC)",
+        "band": "99.2+ %ile (Reference Band)",
+        "note": "Verify CAP Round I-III PDFs on fe.mahacet.org"
+      },
+      {
+        "college": "Walchand College of Engineering, Sangli",
+        "tierKey": "autonomous",
+        "tierLabel": "State Autonomous / Top Govt",
+        "branch": "Mechanical / Electrical Engineering",
+        "band": "96.0 to 98.5 %ile (Reference Band)",
+        "note": "Verify CAP Round I-III PDFs on fe.mahacet.org"
+      },
+      {
+        "college": "SPIT Mumbai / PICT Pune",
+        "tierKey": "metro",
+        "tierLabel": "Metro Private Tier-1 (Mumbai / Pune)",
+        "branch": "Computer / AI & Data Science",
+        "band": "98.5 to 99.6 %ile (Reference Band)",
+        "note": "Check Minority / TFWS seats in official PDF"
+      },
+      {
+        "college": "DJSCE Mumbai / VIT Pune",
+        "tierKey": "metro",
+        "tierLabel": "Metro Private Tier-1 (Mumbai / Pune)",
+        "branch": "ENTC / Instrumentation",
+        "band": "94.5 to 98.0 %ile (Reference Band)",
+        "note": "Home vs Other University quota changes closing rank"
+      },
+      {
+        "college": "Regional Accredited Institutes (Nagpur / Nashik / Aurangabad)",
+        "tierKey": "regional",
+        "tierLabel": "Regional Accredited Institutes",
+        "branch": "Computer / Mechanical / Civil",
+        "band": "75.0 to 92.0 %ile (Reference Band)",
+        "note": "Check NBA accreditation and placement records directly"
+      }
+    ]
+  },
+  "PCB": {
+    "label": "PCB (Pharmacy)",
+    "rows": [
+      {
+        "college": "Institute of Chemical Technology (ICT), Mumbai",
+        "tierKey": "autonomous",
+        "tierLabel": "State Autonomous / Top Govt",
+        "branch": "B.Pharmacy",
+        "band": "99.0+ %ile (Reference Band)",
+        "note": "Verify on ph.mahacet.org CAP cutoff lists"
+      },
+      {
+        "college": "Bombay College of Pharmacy, Mumbai",
+        "tierKey": "autonomous",
+        "tierLabel": "State Autonomous / Top Govt",
+        "branch": "B.Pharmacy",
+        "band": "98.0+ %ile (Reference Band)",
+        "note": "Verify on ph.mahacet.org CAP cutoff lists"
+      },
+      {
+        "college": "Poona College of Pharmacy / Govt College of Pharmacy, Karad",
+        "tierKey": "metro",
+        "tierLabel": "Metro Private Tier-1 (Mumbai / Pune)",
+        "branch": "B.Pharmacy",
+        "band": "94.0 to 98.0 %ile (Reference Band)",
+        "note": "PCB or PCM eligibility depends on CET Cell rules"
+      },
+      {
+        "college": "Regional Accredited Pharmacy Institutes",
+        "tierKey": "regional",
+        "tierLabel": "Regional Accredited Institutes",
+        "branch": "B.Pharmacy",
+        "band": "80.0 to 93.5 %ile (Reference Band)",
+        "note": "Verify institute PCI approval and CAP PDFs"
+      }
+    ]
+  }
+}

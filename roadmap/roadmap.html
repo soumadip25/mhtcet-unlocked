@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-root=".." data-page="roadmap">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAP Admission Roadmap | MHTCET Unlocked</title>
+  <meta name="description" content="Step-by-step Maharashtra CAP counselling roadmap from MHT-CET registration and e-scrutiny to option form filling and college reporting.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../static/css/common.css">
+  <link rel="stylesheet" href="roadmap.css">
+  <script src="../static/js/common.js" defer></script>
+  <script src="roadmap.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-banner">
+      <div class="container">
+        <h1><span class="cet-highlight">CAP</span> admission roadmap</h1>
+        <p>
+          Select any stage below to review required actions, verification checks, and common mistakes from MHT-CET registration to college seat reporting.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="roadmap-layout">
+          <ol id="stage-list" class="stage-list" role="tablist" aria-label="CAP admission stages" aria-orientation="vertical"></ol>
+
+          <div id="stage-panel" role="tabpanel" class="stage-detail" tabindex="0">
+            <h2 id="stage-detail-heading"></h2>
+            <p id="stage-detail-summary"></p>
+            <div class="stage-columns">
+              <div>
+                <h3>What you must complete</h3>
+                <ul id="stage-actions" class="plain-list"></ul>
+              </div>
+              <div>
+                <h3>Common mistake to avoid</h3>
+                <p id="stage-pitfall" class="pitfall-box"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="checklist-panel">
+          <div class="checklist-header">
+            <div>
+              <h2>Document readiness tracker</h2>
+              <p>Saved locally in your browser so you can track paperwork before CAP registration opens.</p>
+            </div>
+            <div class="checklist-controls">
+              <span id="checklist-progress" class="progress-readout" aria-live="polite">0 of 7 checked</span>
+              <button type="button" id="reset-checklist" class="btn btn-text">Reset checklist</button>
+            </div>
+          </div>
+          <ul id="doc-checklist" class="doc-grid"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

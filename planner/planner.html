@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-root=".." data-page="planner">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Score Planner &amp; Cutoff Tiers | MHTCET Unlocked</title>
+  <meta name="description" content="Calculate your MHT-CET subject balance and reference percentile band, or filter reference cutoff tiers across PCM and PCB streams.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../static/css/common.css">
+  <link rel="stylesheet" href="planner.css">
+  <script src="../static/js/common.js" defer></script>
+  <script src="planner.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-banner">
+      <div class="container">
+        <h1><span class="cet-highlight">Score planner</span> &amp; cutoff tier guide</h1>
+        <p>
+          Estimate a target study band from subject-wise marks or browse reference cutoff tiers. Always confirm yearly cutoffs against official CET Cell CAP PDFs.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="tool-tabs" role="tablist" aria-label="MHT-CET planning tools">
+          <button type="button" role="tab" id="tool-tab-planner" aria-selected="true" aria-controls="panel-planner" class="tool-tab is-active" data-tool="planner">
+            Marks &amp; Target Planner
+          </button>
+          <button type="button" role="tab" id="tool-tab-cutoff" aria-selected="false" aria-controls="panel-cutoff" class="tool-tab" data-tool="cutoff" tabindex="-1">
+            Cutoff Tier Explorer
+          </button>
+        </div>
+
+        <div id="panel-planner" role="tabpanel" aria-labelledby="tool-tab-planner" class="tool-panel">
+          <div class="planner-grid">
+            <form id="planner-form" class="planner-form" novalidate>
+              <div class="field-group">
+                <label for="stream-select">Exam stream</label>
+                <select id="stream-select" name="stream">
+                  <option value="PCM">PCM (Physics + Chemistry + Mathematics)</option>
+                  <option value="PCB">PCB (Physics + Chemistry + Biology)</option>
+                </select>
+              </div>
+
+              <div class="score-inputs">
+                <div class="field-group">
+                  <label for="score-physics">Physics (0 to 50)</label>
+                  <input type="number" id="score-physics" name="physics" min="0" max="50" step="1" placeholder="e.g. 34" inputmode="numeric">
+                </div>
+                <div class="field-group">
+                  <label for="score-chemistry">Chemistry (0 to 50)</label>
+                  <input type="number" id="score-chemistry" name="chemistry" min="0" max="50" step="1" placeholder="e.g. 38" inputmode="numeric">
+                </div>
+                <div class="field-group">
+                  <label for="score-third" id="label-third-subject">Mathematics (0 to 100)</label>
+                  <input type="number" id="score-third" name="third" min="0" max="100" step="1" placeholder="e.g. 68" inputmode="numeric">
+                </div>
+              </div>
+
+              <div id="planner-error" class="form-feedback error-feedback" role="alert" hidden></div>
+
+              <div class="planner-actions">
+                <button type="submit" class="btn btn-primary">Calculate Score Band</button>
+                <button type="button" id="planner-clear" class="btn btn-secondary">Clear</button>
+              </div>
+            </form>
+
+            <div class="planner-output" aria-live="polite">
+              <div id="planner-empty" class="state-box">
+                <h2>Ready for your mock score</h2>
+                <p>Enter your latest mock test marks for Physics, Chemistry, and Maths or Biology (total 200) to see your subject balance and reference percentile band.</p>
+                <button type="button" id="load-sample-score" class="btn btn-text">Fill an example mock score (140/200)</button>
+              </div>
+
+              <div id="planner-loading" class="state-box" hidden>
+                <p class="loading-text">Evaluating subject weights and reference band...</p>
+              </div>
+
+              <div id="planner-result" class="result-box" hidden>
+                <div class="result-top">
+                  <div>
+                    <span class="result-label">Total Mock Score</span>
+                    <p class="result-score"><span id="res-total">0</span> / 200</p>
+                  </div>
+                  <div class="result-band">
+                    <span class="result-label">Reference Percentile Range</span>
+                    <p id="res-percentile" class="band-value"></p>
+                  </div>
+                </div>
+                <p id="res-diagnosis" class="result-diagnosis"></p>
+                <p id="res-next-step" class="result-next"></p>
+                <p class="disclaimer-note">
+                  Reference band only: actual percentile depends on shift difficulty normalization published by the State CET Cell.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-cutoff" role="tabpanel" aria-labelledby="tool-tab-cutoff" class="tool-panel" hidden>
+          <div id="cutoff-stream-tabs" class="stream-tabs" role="group" aria-label="Choose cutoff stream"></div>
+
+          <div class="cutoff-controls">
+            <div class="field-group">
+              <label for="cutoff-tier">Institute tier</label>
+              <select id="cutoff-tier">
+                <option value="ALL">All institute tiers</option>
+                <option value="autonomous">State Autonomous / Top Govt</option>
+                <option value="metro">Metro Private Tier-1 (Mumbai / Pune)</option>
+                <option value="regional">Regional Accredited Institutes</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="cutoff-search">Filter by college or branch</label>
+              <input type="search" id="cutoff-search" placeholder="Search e.g. COEP, ICT, Computer, Pharmacy">
+            </div>
+          </div>
+
+          <div id="cutoff-loading" class="state-box" hidden>
+            <p class="loading-text">Loading reference cutoff tiers...</p>
+          </div>
+
+          <div id="cutoff-error" class="state-box error-box" role="alert" hidden>
+            <h2>Could not load cutoff list</h2>
+            <p>Unable to load cutoff list. Please check your internet connection and try again.</p>
+            <button type="button" id="cutoff-retry" class="btn btn-primary">Retry</button>
+          </div>
+
+          <div id="cutoff-empty" class="state-box" hidden>
+            <h2>No matching colleges or branches</h2>
+            <p>No reference entries matched your current stream, tier, or search query.</p>
+            <button type="button" id="cutoff-reset" class="btn btn-secondary">Reset filters</button>
+          </div>
+
+          <div id="cutoff-table-wrap" class="table-scroll" tabindex="0" aria-label="Reference cutoff tiers table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">College Name</th>
+                  <th scope="col">Institute Tier</th>
+                  <th scope="col">Branch Group</th>
+                  <th scope="col">General Target Band</th>
+                  <th scope="col">Verification Note</th>
+                </tr>
+              </thead>
+              <tbody id="cutoff-tbody"></tbody>
+            </table>
+          </div>
+          <p class="table-caption">
+            [REFERENCE BAND: VERIFY ON CET CELL] Specific college and category cutoffs vary each CAP round. Download official Round I, II, and III PDFs from fe/pharma CAP portals.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>
