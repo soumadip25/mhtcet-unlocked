@@ -1,0 +1,193 @@
+[build]
+  command = "npm run build"
+  publish = "."
+
+# Protect all non-public routes via Edge Function before serving any HTML/assets
+[[edge_functions]]
+  path = "/about"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/about/*"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/blogs"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/blogs/*"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/exam-pattern"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/exam-pattern/*"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/join"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/join/*"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/planner"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/planner/*"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/roadmap"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/roadmap/*"
+  function = "auth-guard"
+
+# Block direct access to config, env, rules, and repository metadata files
+[[edge_functions]]
+  path = "/.env"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/.env.*"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/.gitignore"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/build-config.js"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/firestore.rules"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/package.json"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/package-lock.json"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/README.md"
+  function = "auth-guard"
+
+[[edge_functions]]
+  path = "/netlify.toml"
+  function = "auth-guard"
+
+[[redirects]]
+  from = "/.env"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.env.*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.gitignore"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/build-config.js"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/firestore.rules"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/README.md"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/DESIGN.md"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404"
+  status = 404
+  force = true
+
+# Strict HTTP Security Headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/about/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/blogs/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/exam-pattern/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/join/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/planner/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/roadmap/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/auth/*"
+  [headers.values]
+    Cache-Control = "no-store"

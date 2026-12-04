@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { el } = window.MHTCET;
+  const { el, getFirebase, onAuthChange, getCurrentUser } = window.MHTCET;
 
   // Adjust score thresholds and reference percentile bands here without touching planner.html.
   const PERCENTILE_BANDS_DATA = [
@@ -67,6 +67,18 @@
   const errEl = document.getElementById("planner-error");
   const emptyEl = document.getElementById("planner-empty");
   const resultEl = document.getElementById("planner-result");
+  const saveBtn = document.getElementById("planner-save-btn");
+  const loginPromptBtn = document.getElementById("planner-login-prompt");
+  const saveStatusEl = document.getElementById("planner-save-status");
+  const historySubEl = document.getElementById("planner-history-sub");
+  const historyLoginBtn = document.getElementById("planner-history-login-btn");
+  const historyLoadingEl = document.getElementById("planner-history-loading");
+  const historyErrorEl = document.getElementById("planner-history-error");
+  const historyErrorTextEl = document.getElementById("planner-history-error-text");
+  const historyEmptyEl = document.getElementById("planner-history-empty");
+  const historyWrapEl = document.getElementById("planner-history-wrap");
+  const historyTbodyEl = document.getElementById("planner-history-tbody");
+  let lastEvaluated = null;
   document.getElementById("planner-loading").hidden = true;
 
   const syncStreamLabel = () => {
@@ -126,7 +138,145 @@
 
     emptyEl.hidden = true;
     resultEl.hidden = false;
+
+    lastEvaluated = {
+      stream: streamEl.value,
+      physics: p,
+      chemistry: c,
+      third,
+      thirdName,
+      total,
+      percentileBand: band.label
+    };
+    saveStatusEl.textContent = "";
+    saveStatusEl.className = "save-status";
+    syncPlannerAuthButtons(getCurrentUser());
   }
+
+  function syncPlannerAuthButtons(user) {
+    if (!saveBtn || !loginPromptBtn) return;
+    if (user) {
+      saveBtn.hidden = false;
+      loginPromptBtn.hidden = true;
+    } else {
+      saveBtn.hidden = true;
+      loginPromptBtn.hidden = false;
+    }
+  }
+
+  function formatSavedDate(ts) {
+    if (!ts) return "Just now";
+    const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+    if (Number.isNaN(d.getTime())) return "Just now";
+    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
+  async function loadPlannerHistory(user) {
+    if (!user) {
+      historySubEl.textContent = "Sign in to save your mock scores and track percentile progress across sessions.";
+      historyLoginBtn.hidden = false;
+      historyLoadingEl.hidden = true;
+      historyErrorEl.hidden = true;
+      historyEmptyEl.hidden = true;
+      historyWrapEl.hidden = true;
+      return;
+    }
+
+    historySubEl.textContent = `Showing saved mock test scores for ${user.displayName || user.email}.`;
+    historyLoginBtn.hidden = true;
+    historyLoadingEl.hidden = false;
+    historyErrorEl.hidden = true;
+    historyEmptyEl.hidden = true;
+    historyWrapEl.hidden = true;
+
+    try {
+      const fb = await getFirebase();
+      const q = fb.firestoreSdk.query(
+        fb.firestoreSdk.collection(fb.db, "plannerProgress"),
+        fb.firestoreSdk.where("uid", "==", user.uid)
+      );
+      const snap = await fb.firestoreSdk.getDocs(q);
+      const items = snap.docs
+        .map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }))
+        .sort((a, b) => {
+          const ta = typeof a.createdAt?.toMillis === "function" ? a.createdAt.toMillis() : 0;
+          const tb = typeof b.createdAt?.toMillis === "function" ? b.createdAt.toMillis() : 0;
+          return tb - ta;
+        });
+
+      historyLoadingEl.hidden = true;
+      if (items.length === 0) {
+        historyEmptyEl.hidden = false;
+        historyWrapEl.hidden = true;
+        return;
+      }
+
+      historyEmptyEl.hidden = true;
+      historyWrapEl.hidden = false;
+      historyTbodyEl.replaceChildren(...items.map((item) =>
+        el("tr", null,
+          el("td", null, formatSavedDate(item.createdAt)),
+          el("td", null, item.stream || "PCM"),
+          el("td", null, `${item.physics ?? "-"}/50`),
+          el("td", null, `${item.chemistry ?? "-"}/50`),
+          el("td", null, `${item.thirdScore ?? "-"}/100 (${item.thirdSubject || (item.stream === "PCB" ? "Biology" : "Maths")})`),
+          el("th", { scope: "row" }, `${item.total ?? "-"}/200`),
+          el("td", null, item.percentileBand || "-")
+        )
+      ));
+    } catch (err) {
+      historyLoadingEl.hidden = true;
+      historyErrorEl.hidden = false;
+      historyErrorTextEl.textContent = err?.code === "permission-denied"
+        ? "Database permission denied when reading your saved scores. Check your Firestore security rules."
+        : "Unable to load saved mock scores right now. Please check your connection.";
+    }
+  }
+
+  saveBtn?.addEventListener("click", async () => {
+    const user = getCurrentUser();
+    if (!user || !lastEvaluated) return;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+    saveStatusEl.textContent = "Saving progress to Cloud Firestore...";
+    saveStatusEl.className = "save-status";
+
+    try {
+      const fb = await getFirebase();
+      await fb.firestoreSdk.addDoc(
+        fb.firestoreSdk.collection(fb.db, "plannerProgress"),
+        {
+          uid: user.uid,
+          email: user.email || "",
+          stream: lastEvaluated.stream,
+          physics: lastEvaluated.physics,
+          chemistry: lastEvaluated.chemistry,
+          thirdSubject: lastEvaluated.thirdName,
+          thirdScore: lastEvaluated.third,
+          total: lastEvaluated.total,
+          percentileBand: lastEvaluated.percentileBand,
+          createdAt: fb.firestoreSdk.serverTimestamp()
+        }
+      );
+      saveStatusEl.textContent = "Saved to your account!";
+      saveStatusEl.className = "save-status is-success";
+      await loadPlannerHistory(user);
+    } catch (err) {
+      saveStatusEl.textContent = err?.code === "permission-denied"
+        ? "Permission denied. Check Firestore rules."
+        : "Could not save score. Please try again.";
+      saveStatusEl.className = "save-status is-error";
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Score to My Account";
+    }
+  });
+
+  onAuthChange((user) => {
+    syncPlannerAuthButtons(user);
+    loadPlannerHistory(user);
+  });
 
   form.addEventListener("submit", (e) => { e.preventDefault(); evaluatePlanner(); });
   document.getElementById("load-sample-score").addEventListener("click", () => {
@@ -142,6 +292,9 @@
     errEl.hidden = true;
     resultEl.hidden = true;
     emptyEl.hidden = false;
+    lastEvaluated = null;
+    saveStatusEl.textContent = "";
+    saveStatusEl.className = "save-status";
   });
 
   const streamTabsEl = document.getElementById("cutoff-stream-tabs");

@@ -14,6 +14,58 @@
 
   const { root: basePath = ".", page: currentPage = "home" } = document.documentElement.dataset;
   const resolve = (p) => `${basePath}/${p}`;
+  const SESSION_COOKIE_NAME = "__session";
+
+  function isPublicRoute() {
+    if (document.documentElement.dataset.protected === "true") return false;
+    const p = window.location.pathname;
+    return (
+      p === "/" ||
+      p === "/index.html" ||
+      p === "/auth/auth.html" ||
+      p === "/auth" ||
+      p === "/auth/" ||
+      currentPage === "home" ||
+      currentPage === "auth"
+    );
+  }
+
+  function setSessionCookie(token) {
+    if (!token) return;
+    const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secureAttr}`;
+  }
+
+  function clearSessionCookie() {
+    const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secureAttr}`;
+  }
+
+  async function syncFreshTokenOrLogout(fb, user) {
+    if (!user) {
+      clearSessionCookie();
+      return false;
+    }
+    try {
+      const tokenResult = await user.getIdTokenResult();
+      const expMs = Date.parse(tokenResult.expirationTime);
+      const token = Number.isFinite(expMs) && expMs <= Date.now() + 30000
+        ? await user.getIdToken(true)
+        : tokenResult.token;
+      setSessionCookie(token);
+      return true;
+    } catch {
+      clearSessionCookie();
+      try { await fb.authSdk.signOut(fb.auth); } catch { /* ignore */ }
+      return false;
+    }
+  }
+
+  function redirectToLogin() {
+    const authUrl = new URL(resolve("auth/auth.html"), window.location.href);
+    authUrl.searchParams.set("redirect", window.location.pathname + window.location.search);
+    window.location.replace(authUrl.href);
+  }
 
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
@@ -35,6 +87,122 @@
     document.head.appendChild(el("link", { rel: "icon", type: "image/png", href: LOGO_URL }));
   }
 
+  let firebasePromise = null;
+  let currentUser = null;
+  let authInitialized = false;
+  const authListeners = new Set();
+
+  function getFirebase() {
+    if (!firebasePromise) {
+      const configUrl = new URL(resolve("static/js/firebase-config.js"), window.location.href).href;
+      firebasePromise = import(configUrl).then((fb) => {
+        if (typeof fb.authSdk.onIdTokenChanged === "function") {
+          fb.authSdk.onIdTokenChanged(fb.auth, async (user) => {
+            await syncFreshTokenOrLogout(fb, user);
+          });
+        }
+
+        fb.authSdk.onAuthStateChanged(fb.auth, async (user) => {
+          const validSession = user ? await syncFreshTokenOrLogout(fb, user) : false;
+          currentUser = validSession ? user : null;
+          authInitialized = true;
+
+          if (currentUser) {
+            document.documentElement.style.visibility = "visible";
+          } else {
+            clearSessionCookie();
+            if (!isPublicRoute()) {
+              redirectToLogin();
+              return;
+            }
+            document.documentElement.style.visibility = "visible";
+          }
+
+          renderNavAuth(currentUser);
+          authListeners.forEach((cb) => {
+            try { cb(currentUser); } catch { /* listener error isolated */ }
+          });
+        });
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && fb.auth.currentUser) {
+            syncFreshTokenOrLogout(fb, fb.auth.currentUser);
+          }
+        });
+        return fb;
+      });
+    }
+    return firebasePromise;
+  }
+
+  function onAuthChange(cb) {
+    authListeners.add(cb);
+    if (authInitialized) cb(currentUser);
+    return () => authListeners.delete(cb);
+  }
+
+  function getDisplayLabel(user) {
+    if (!user) return "";
+    if (user.displayName && user.displayName.trim()) return user.displayName.trim();
+    if (user.email) return user.email;
+    return "Student";
+  }
+
+  const navAuthSlot = el("li", { id: "nav-auth-slot", class: "nav-auth-slot" });
+
+  function renderNavAuth(user) {
+    if (!navAuthSlot) return;
+    if (user) {
+      const label = getDisplayLabel(user);
+      const initial = label.charAt(0).toUpperCase() || "S";
+      const logoutBtn = el("button", {
+        type: "button",
+        class: "nav-auth-logout",
+        on: {
+          click: async () => {
+            logoutBtn.disabled = true;
+            logoutBtn.textContent = "Logging out...";
+            clearSessionCookie();
+            try {
+              const { auth, authSdk } = await getFirebase();
+              await authSdk.signOut(auth);
+            } catch (err) {
+              console.error("Logout failed:", err?.code || "unknown");
+              logoutBtn.disabled = false;
+              logoutBtn.textContent = "Logout";
+            }
+          }
+        }
+      }, "Logout");
+
+      navAuthSlot.replaceChildren(
+        el("div", { class: "nav-auth-user" },
+          el("a", {
+            href: resolve("auth/auth.html"),
+            class: "nav-user-badge",
+            title: user.email ? `Signed in as ${user.email}` : label,
+            "aria-current": currentPage === "auth" ? "page" : null
+          },
+            el("span", { class: "nav-user-avatar", "aria-hidden": "true" }, initial),
+            el("span", { class: "nav-user-name" }, label)
+          ),
+          logoutBtn
+        )
+      );
+      return;
+    }
+
+    navAuthSlot.replaceChildren(
+      el("a", {
+        href: resolve("auth/auth.html"),
+        class: "nav-link nav-auth-login",
+        "aria-current": currentPage === "auth" ? "page" : null
+      }, "Student Login")
+    );
+  }
+
+  renderNavAuth(null);
+
   const header = document.getElementById("site-header");
   if (header) {
     const menuBtn = el("button", { type: "button", id: "menu-toggle", class: "menu-toggle", "aria-expanded": "false", "aria-controls": "primary-nav" },
@@ -49,7 +217,8 @@
             class: i.cta ? "nav-link nav-link-cta" : "nav-link",
             "aria-current": i.id === currentPage ? "page" : null
           }, i.label)
-        ))
+        )),
+        navAuthSlot
       )
     );
     header.replaceChildren(el("div", { class: "container header-inner" },
@@ -66,7 +235,11 @@
       menuBtn.setAttribute("aria-expanded", String(open));
     };
     menuBtn.addEventListener("click", () => toggleMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
-    nav.addEventListener("click", (e) => { if (e.target.matches("a.nav-link") && window.innerWidth < 980) toggleMenu(false); });
+    nav.addEventListener("click", (e) => {
+      if (e.target.closest("a.nav-link, a.nav-user-badge, button.nav-auth-logout") && window.innerWidth < 980) {
+        toggleMenu(false);
+      }
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && nav.classList.contains("is-open")) { toggleMenu(false); menuBtn.focus(); }
     });
@@ -125,6 +298,24 @@
     };
   }
 
-  window.MHTCET = { el };
+  window.MHTCET = {
+    el,
+    resolve,
+    getFirebase,
+    onAuthChange,
+    setSessionCookie,
+    clearSessionCookie,
+    refreshAuthUI: () => renderNavAuth(currentUser),
+    getCurrentUser: () => currentUser
+  };
   if (dialogApi) window.MHTCETDialog = dialogApi;
+
+  // Kick off shared Firebase Auth state listener across all pages.
+  getFirebase().catch((err) => {
+    console.warn("Firebase initialization skipped:", err?.code || "unavailable");
+    if (!isPublicRoute()) {
+      clearSessionCookie();
+      redirectToLogin();
+    }
+  });
 })();

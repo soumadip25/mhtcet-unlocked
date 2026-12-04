@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="en" data-root=".." data-page="planner">
+<html lang="en" data-root=".." data-page="planner" data-protected="true">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.style.visibility = "hidden";</script>
+  <noscript><meta http-equiv="refresh" content="0;url=../auth/auth.html"></noscript>
   <title>Score Planner &amp; Cutoff Tiers | MHTCET Unlocked</title>
   <meta name="description" content="Calculate your MHT-CET subject balance and reference percentile band, or filter reference cutoff tiers across PCM and PCB streams.">
 
@@ -98,12 +100,56 @@
                 </div>
                 <p id="res-diagnosis" class="result-diagnosis"></p>
                 <p id="res-next-step" class="result-next"></p>
+                <div class="planner-cloud-bar">
+                  <button type="button" id="planner-save-btn" class="btn btn-primary">Save Score to My Account</button>
+                  <a id="planner-login-prompt" href="../auth/auth.html?redirect=/planner/planner.html" class="btn btn-secondary" hidden>Sign in to Save Score</a>
+                  <span id="planner-save-status" class="save-status" aria-live="polite"></span>
+                </div>
                 <p class="disclaimer-note">
                   Reference band only: actual percentile depends on shift difficulty normalization published by the State CET Cell.
                 </p>
               </div>
             </div>
           </div>
+
+          <section id="planner-history" class="planner-history" aria-labelledby="planner-history-heading">
+            <div class="planner-history-head">
+              <div>
+                <h2 id="planner-history-heading">Saved mock score progress</h2>
+                <p id="planner-history-sub" class="planner-history-sub">Sign in to save your mock scores and track percentile progress across sessions.</p>
+              </div>
+              <a id="planner-history-login-btn" href="../auth/auth.html?redirect=/planner/planner.html" class="btn btn-secondary">Student Login</a>
+            </div>
+
+            <div id="planner-history-loading" class="state-box" hidden>
+              <p class="loading-text">Loading your saved mock scores...</p>
+            </div>
+
+            <div id="planner-history-error" class="state-box error-box" role="alert" hidden>
+              <p id="planner-history-error-text">Unable to load saved scores right now.</p>
+            </div>
+
+            <div id="planner-history-empty" class="state-box" hidden>
+              <p>No mock scores saved yet. Calculate a mock score above and click <strong>Save Score to My Account</strong>.</p>
+            </div>
+
+            <div id="planner-history-wrap" class="table-scroll" tabindex="0" aria-label="Saved mock score history" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Stream</th>
+                    <th scope="col">Physics</th>
+                    <th scope="col">Chemistry</th>
+                    <th scope="col">Maths / Biology</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Percentile Band</th>
+                  </tr>
+                </thead>
+                <tbody id="planner-history-tbody"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
 
         <div id="panel-cutoff" role="tabpanel" aria-labelledby="tool-tab-cutoff" class="tool-panel" hidden>

@@ -169,7 +169,7 @@
           el("h3", null, "Download status"),
           item.url
             ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "btn btn-primary" }, "Open Resource PDF")
-            : el("p", null, "Resource link placeholder: set the `url` field for this entry in about/about.js when your PDF is hosted.")
+            : el("p", null, "Resource link placeholder: set the `url` for the notes.")
         );
       }
     });

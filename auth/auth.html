@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-root=".." data-page="auth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Login &amp; Sign Up | MHTCET Unlocked</title>
+  <meta name="description" content="Sign in or create your free MHTCET Unlocked student account with Email/Password or Google to save mock test progress and counselling submissions.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../static/css/common.css">
+  <link rel="stylesheet" href="auth.css">
+  <script src="../static/js/common.js" defer></script>
+  <script src="auth.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-banner">
+      <div class="container">
+        <h1><span class="cet-highlight">Student</span> account</h1>
+        <p>
+          Sign in or create an account to save your MHT-CET mock score progress, sync target bands, and manage your portal submissions.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container auth-grid">
+        <div class="auth-info">
+          <h2>Why sign in to MHTCET Unlocked?</h2>
+          <p>
+            Your free student profile connects our planning tools and forms with cloud storage so your preparation data stays accessible anywhere.
+          </p>
+
+          <div class="auth-benefits">
+            <article class="auth-benefit-card">
+              <h3>Cloud Score History</h3>
+              <p>Save your PCM or PCB mock scores and reference percentile bands directly from the Score Planner.</p>
+            </article>
+            <article class="auth-benefit-card">
+              <h3>Seamless Counselling &amp; Contact</h3>
+              <p>Auto-fill your name and email on the Contact &amp; Counselling form and store verified submissions.</p>
+            </article>
+            <article class="auth-benefit-card">
+              <h3>One-Click Google Sign-In</h3>
+              <p>Use your Google account or a standard email and password — switch between mobile and desktop anytime.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="auth-card">
+          <div id="auth-loading" class="state-box" hidden>
+            <p class="loading-text">Checking your sign-in session...</p>
+          </div>
+
+          <div id="auth-signed-in" class="auth-profile-box" hidden>
+            <div class="auth-profile-head">
+              <span id="profile-avatar" class="profile-avatar" aria-hidden="true">S</span>
+              <div>
+                <h2 id="profile-name">Student</h2>
+                <p id="profile-email" class="profile-email"></p>
+              </div>
+            </div>
+            <dl class="profile-meta">
+              <div>
+                <dt>Target Exam</dt>
+                <dd id="profile-exam">MHT-CET</dd>
+              </div>
+              <div>
+                <dt>Account Status</dt>
+                <dd>Signed in</dd>
+              </div>
+            </dl>
+            <div class="profile-actions">
+              <a href="../planner/planner.html" class="btn btn-primary">Open Score Planner</a>
+              <a href="../join/join.html" class="btn btn-secondary">Contact / Counselling</a>
+              <button type="button" id="profile-logout-btn" class="btn btn-text">Logout</button>
+            </div>
+          </div>
+
+          <div id="auth-forms-wrap">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication options">
+              <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login" class="auth-tab is-active" data-auth-tab="login">
+                Login
+              </button>
+              <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" class="auth-tab" data-auth-tab="register" tabindex="-1">
+                Create Account
+              </button>
+            </div>
+
+            <div id="auth-error" class="form-feedback error-feedback" tabindex="-1" role="alert" hidden></div>
+            <div id="auth-success" class="form-feedback success-feedback" tabindex="-1" role="status" hidden></div>
+
+            <form id="login-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+              <div class="field-group">
+                <label for="login-email">Email address</label>
+                <input type="email" id="login-email" name="email" autocomplete="email" placeholder="student@example.com" required>
+              </div>
+
+              <div class="field-group">
+                <label for="login-password">Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                  <button type="button" class="password-toggle" data-toggle-for="login-password" aria-label="Show password" aria-pressed="false">Show</button>
+                </div>
+              </div>
+
+              <button type="submit" id="login-submit" class="btn btn-primary auth-submit-btn">Login to Account</button>
+            </form>
+
+            <form id="register-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
+              <div class="field-group">
+                <label for="register-name">Full name</label>
+                <input type="text" id="register-name" name="name" autocomplete="name" placeholder="Your full name" required>
+              </div>
+
+              <div class="field-group">
+                <label for="register-email">Email address</label>
+                <input type="email" id="register-email" name="email" autocomplete="email" placeholder="student@example.com" required>
+              </div>
+
+              <div class="field-group">
+                <label for="register-password">Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="register-password" name="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required>
+                  <button type="button" class="password-toggle" data-toggle-for="register-password" aria-label="Show password" aria-pressed="false">Show</button>
+                </div>
+              </div>
+
+              <p class="auth-target-note">Target exam profile: <strong>MHT-CET</strong></p>
+
+              <button type="submit" id="register-submit" class="btn btn-primary auth-submit-btn">Create Account</button>
+            </form>
+
+            <div class="auth-divider" aria-hidden="true">
+              <span>or</span>
+            </div>
+
+            <button type="button" id="google-signin-btn" class="btn btn-secondary google-btn">
+              <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

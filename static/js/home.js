@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { el } = window.MHTCET;
+  const { el, onAuthChange } = window.MHTCET;
 
   const STREAM_SNAPSHOTS = [
     {
@@ -84,4 +84,32 @@
       el("span", { class: "portal-go" }, c.actionLabel)
     )
   ));
+
+  const primaryCta = document.getElementById("home-primary-cta");
+  const secondaryCta = document.getElementById("home-secondary-cta");
+  const authNotice = document.getElementById("home-auth-notice");
+
+  onAuthChange?.((user) => {
+    if (!primaryCta || !secondaryCta || !authNotice) return;
+    if (user) {
+      primaryCta.href = "about/about.html";
+      primaryCta.textContent = "Explore Notes & Question Banks";
+      secondaryCta.href = "planner/planner.html";
+      secondaryCta.textContent = "Open Score & Cutoff Planner";
+      const label = (user.displayName && user.displayName.trim()) || user.email || "Student";
+      authNotice.replaceChildren(
+        document.createTextNode(`Signed in as ${label} — full portal access unlocked.`)
+      );
+    } else {
+      primaryCta.href = "auth/auth.html";
+      primaryCta.textContent = "Login to Access Full Portal";
+      secondaryCta.href = "about/about.html";
+      secondaryCta.textContent = "Explore Notes & Question Banks";
+      authNotice.replaceChildren(
+        document.createTextNode("Notes, Exam Pattern, CAP Roadmap, Score Planner, and Blogs require a free "),
+        el("a", { href: "auth/auth.html" }, "Student Login"),
+        document.createTextNode(".")
+      );
+    }
+  });
 })();

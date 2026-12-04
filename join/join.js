@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { el } = window.MHTCET;
+  const { el, getFirebase, onAuthChange, getCurrentUser } = window.MHTCET;
   const TARGET_EMAIL = "ssoumadip2@gmail.com";
 
   // Paste a new contact topic object here without editing join.html.
@@ -58,9 +58,16 @@
   const fieldEmail = document.getElementById("sender-email");
   const fieldSection = document.getElementById("affected-section");
   const fieldMessage = document.getElementById("sender-message");
+  const submitBtn = document.getElementById("feedback-submit-btn");
   let formattedMsg = "";
 
-  form.addEventListener("submit", (e) => {
+  onAuthChange((user) => {
+    if (!user) return;
+    if (!fieldName.value.trim() && user.displayName) fieldName.value = user.displayName;
+    if (!fieldEmail.value.trim() && user.email) fieldEmail.value = user.email;
+  });
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameVal = fieldName.value.trim();
     const emailVal = fieldEmail.value.trim();
@@ -98,14 +105,52 @@
 
     const href = `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(formattedMsg)}`;
     mailtoLink.href = href;
-    window.location.href = href;
 
-    form.hidden = true;
-    successBox.hidden = false;
-    document.getElementById("feedback-success-text").textContent =
-      `Your ${typeVal.toLowerCase()} from ${nameVal} has been prepared. If your email app did not open automatically, click Open Email App or copy the message below.`;
-    copyStatus.textContent = "";
-    successBox.focus();
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Saving submission...";
+    submitBtn.setAttribute("aria-busy", "true");
+
+    try {
+      const fb = await getFirebase();
+      const user = fb.auth.currentUser || getCurrentUser();
+      if (!user) {
+        throw Object.assign(new Error("Authentication required"), { code: "unauthenticated" });
+      }
+      const docRef = await fb.firestoreSdk.addDoc(
+        fb.firestoreSdk.collection(fb.db, "submissions"),
+        {
+          name: nameVal,
+          email: emailVal,
+          topic: typeVal,
+          section: sectionVal,
+          message: messageVal,
+          uid: user.uid,
+          createdAt: fb.firestoreSdk.serverTimestamp()
+        }
+      );
+
+      form.hidden = true;
+      successBox.hidden = false;
+      document.getElementById("feedback-success-text").textContent =
+        `Your ${typeVal.toLowerCase()} from ${nameVal} has been saved (Reference ID: ${docRef.id}). You can copy the message or open your email app below if needed.`;
+      copyStatus.textContent = "";
+      successBox.focus();
+    } catch (err) {
+      errorSummary.hidden = false;
+      errorSummary.replaceChildren(
+        el("strong", null, "Could not save your submission right now."),
+        el("p", null, err?.code === "unauthenticated"
+          ? "You must be signed in to submit this form. Please log in and try again."
+          : err?.code === "permission-denied"
+            ? "Database permission was denied. Please check your Firestore rules or sign in and try again."
+            : "Please check your internet connection and try again.")
+      );
+      errorSummary.focus();
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Send Message";
+      submitBtn.removeAttribute("aria-busy");
+    }
   });
 
   document.getElementById("copy-feedback").addEventListener("click", async () => {

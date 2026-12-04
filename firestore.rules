@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Explicitly deny all unauthenticated reads and writes across the entire database.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Student profiles: each logged-in user can ONLY read and write their own document.
+    // Collection listing is disabled so nobody can enumerate or scrape other users' profiles/emails.
+    match /users/{userId} {
+      allow get, create, update: if request.auth != null && request.auth.uid == userId;
+      allow list, delete: if false;
+
+      // Isolate any user-owned subcollections strictly to the owning user.
+      match /{subcollection}/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Contact & Counselling submissions: authenticated users can submit their own record
+    // and read only their own submission by ID; listing is blocked to prevent scraping.
+    match /submissions/{submissionId} {
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.name is string
+                    && request.resource.data.email is string
+                    && request.resource.data.message is string;
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow list, update, delete: if false;
+    }
+
+    // Score planner progress: authenticated students can create and query ONLY their own entries.
+    match /plannerProgress/{entryId} {
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+      allow read: if request.auth != null
+                  && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
