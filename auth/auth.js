@@ -65,6 +65,7 @@
       "auth/popup-blocked": "Popup was blocked by your browser. Allow popups and try again.",
       "auth/unauthorized-domain": "This domain is not authorized in Firebase Authentication settings.",
       "auth/operation-not-allowed": "This sign-in provider is not enabled in Firebase Authentication.",
+      "auth/too-many-requests": "Too many unsuccessful attempts. Please wait a few minutes before trying again.",
       "auth/network-request-failed": "Network error. Check your internet connection and try again."
     };
     return map[code] || err?.message || "Authentication failed. Please try again.";
@@ -246,8 +247,11 @@
       const cred = await fb.authSdk.createUserWithEmailAndPassword(fb.auth, email, password);
       await fb.authSdk.updateProfile(cred.user, { displayName: name });
       await saveUserProfileIfNew(fb, cred.user, name);
+      if (typeof fb.authSdk.sendEmailVerification === "function") {
+        fb.authSdk.sendEmailVerification(cred.user).catch(() => {});
+      }
       window.MHTCET.refreshAuthUI?.();
-      showSuccess("Account created and profile saved. Redirecting...");
+      showSuccess("Account created! We sent an optional verification link to your email. Redirecting...");
       await completeAuthRedirect(cred.user);
     } catch (err) {
       showError(mapAuthError(err));

@@ -17,6 +17,7 @@ const BLOCKED_EXACT_PATHS = new Set([
   "/.gitignore",
   "/build-config.js",
   "/firestore.rules",
+  "/storage.rules",
   "/package.json",
   "/package-lock.json",
   "/readme.md",
@@ -37,6 +38,7 @@ function isBlockedFile(pathname) {
   const lower = pathname.toLowerCase();
   if (BLOCKED_EXACT_PATHS.has(lower)) return true;
   if (lower.startsWith("/.env.")) return true;
+  if (lower === "/.git" || lower.startsWith("/.git/") || lower.startsWith("/.git")) return true;
   if (lower.startsWith("/netlify/")) return true;
   return false;
 }

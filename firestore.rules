@@ -2,41 +2,146 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasOnly(["name", "email", "targetExam", "createdAt"])
+          && data.keys().hasAll(["name", "email", "targetExam", "createdAt"])
+          && data.name is string
+          && data.name.size() >= 1
+          && data.name.size() <= 120
+          && data.email is string
+          && data.email.size() >= 3
+          && data.email.size() <= 254
+          && data.targetExam is string
+          && data.targetExam == "MHT-CET"
+          && data.createdAt is timestamp;
+    }
+
+    function isValidPlannerProgress(data) {
+      return data.keys().hasOnly([
+               "uid",
+               "email",
+               "stream",
+               "physics",
+               "chemistry",
+               "thirdSubject",
+               "thirdScore",
+               "total",
+               "percentileBand",
+               "createdAt"
+             ])
+          && data.keys().hasAll([
+               "uid",
+               "email",
+               "stream",
+               "physics",
+               "chemistry",
+               "thirdSubject",
+               "thirdScore",
+               "total",
+               "percentileBand",
+               "createdAt"
+             ])
+          && data.uid == request.auth.uid
+          && data.email is string
+          && data.email.size() <= 254
+          && data.stream in ["PCM", "PCB"]
+          && data.physics is int
+          && data.physics >= 0
+          && data.physics <= 50
+          && data.chemistry is int
+          && data.chemistry >= 0
+          && data.chemistry <= 50
+          && data.thirdScore is int
+          && data.thirdScore >= 0
+          && data.thirdScore <= 100
+          && data.total is int
+          && data.total == data.physics + data.chemistry + data.thirdScore
+          && data.thirdSubject in ["Mathematics", "Biology"]
+          && data.percentileBand is string
+          && data.percentileBand.size() >= 1
+          && data.percentileBand.size() <= 160
+          && data.createdAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasOnly([
+               "name",
+               "email",
+               "topic",
+               "section",
+               "message",
+               "uid",
+               "createdAt"
+             ])
+          && data.keys().hasAll([
+               "name",
+               "email",
+               "topic",
+               "section",
+               "message",
+               "uid",
+               "createdAt"
+             ])
+          && data.uid == request.auth.uid
+          && data.name is string
+          && data.name.size() >= 2
+          && data.name.size() <= 120
+          && data.email is string
+          && data.email.size() >= 3
+          && data.email.size() <= 254
+          && data.topic is string
+          && data.topic.size() >= 2
+          && data.topic.size() <= 120
+          && data.section is string
+          && data.section.size() <= 200
+          && data.message is string
+          && data.message.size() >= 10
+          && data.message.size() <= 4000
+          && data.createdAt is timestamp;
+    }
+
     // Explicitly deny all unauthenticated reads and writes across the entire database.
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Student profiles: each logged-in user can ONLY read and write their own document.
-    // Collection listing is disabled so nobody can enumerate or scrape other users' profiles/emails.
+    // Student profiles: each logged-in user can ONLY read/create/update their own document
+    // with exact schema & field allowlists; listing and deletion are disabled.
     match /users/{userId} {
-      allow get, create, update: if request.auth != null && request.auth.uid == userId;
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId
+                    && isValidUserProfile(request.resource.data);
+      allow update: if isSignedIn()
+                    && request.auth.uid == userId
+                    && isValidUserProfile(request.resource.data)
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.email == resource.data.email;
       allow list, delete: if false;
 
-      // Isolate any user-owned subcollections strictly to the owning user.
-      match /{subcollection}/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Deny unknown subcollections under user documents.
+      match /{subcollections}/{docId} {
+        allow read, write: if false;
       }
     }
 
     // Contact & Counselling submissions: authenticated users can submit their own record
-    // and read only their own submission by ID; listing is blocked to prevent scraping.
+    // with strict field allowlists and string length caps; listing is disabled.
     match /submissions/{submissionId} {
-      allow create: if request.auth != null
-                    && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.name is string
-                    && request.resource.data.email is string
-                    && request.resource.data.message is string;
-      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && isValidSubmission(request.resource.data);
+      allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
       allow list, update, delete: if false;
     }
 
-    // Score planner progress: authenticated students can create and query ONLY their own entries.
+    // Score planner progress: authenticated students can create and read ONLY their own entries
+    // with strict integer score bounds (0 to 300) and allowed fields.
     match /plannerProgress/{entryId} {
-      allow create: if request.auth != null
-                    && request.resource.data.uid == request.auth.uid;
-      allow read: if request.auth != null
-                  && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && isValidPlannerProgress(request.resource.data);
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
   }

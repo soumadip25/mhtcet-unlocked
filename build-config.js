@@ -1,6 +1,6 @@
 /**
- * Generates static/js/firebase-config.js from environment variables.
- * Supports process.env (e.g. Netlify Environment Variables) and local .env files.
+ * Generates static/js/firebase-config.js and builds a clean dist/ publish directory
+ * from environment variables (supporting process.env on Netlify and local .env files).
  */
 "use strict";
 
@@ -9,7 +9,23 @@ const path = require("node:path");
 
 const ROOT_DIR = __dirname;
 const ENV_PATH = path.join(ROOT_DIR, ".env");
-const OUTPUT_PATH = path.join(ROOT_DIR, "static", "js", "firebase-config.js");
+const LOCAL_OUTPUT_PATH = path.join(ROOT_DIR, "static", "js", "firebase-config.js");
+const DIST_DIR = path.join(ROOT_DIR, "dist");
+const DIST_OUTPUT_PATH = path.join(DIST_DIR, "static", "js", "firebase-config.js");
+
+const PUBLIC_ITEMS = [
+  "index.html",
+  "about",
+  "auth",
+  "blogs",
+  "exam-pattern",
+  "join",
+  "planner",
+  "roadmap",
+  "static",
+  "_headers",
+  "_redirects"
+];
 
 const REQUIRED_KEYS = [
   "FIREBASE_API_KEY",
@@ -71,6 +87,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
+  sendEmailVerification,
   GoogleAuthProvider,
   signInWithPopup,
   signOut
@@ -100,6 +117,7 @@ export const authSdk = {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
+  sendEmailVerification,
   GoogleAuthProvider,
   signInWithPopup,
   signOut
@@ -118,6 +136,23 @@ export const firestoreSdk = {
 };
 `;
 
-fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-fs.writeFileSync(OUTPUT_PATH, outputSource, "utf8");
-console.log(`[build-config] Generated ${path.relative(ROOT_DIR, OUTPUT_PATH)}`);
+// 1. Write local static/js/firebase-config.js for local dev
+fs.mkdirSync(path.dirname(LOCAL_OUTPUT_PATH), { recursive: true });
+fs.writeFileSync(LOCAL_OUTPUT_PATH, outputSource, "utf8");
+
+// 2. Clean/recreate dist/ and copy only public site files
+fs.rmSync(DIST_DIR, { recursive: true, force: true });
+fs.mkdirSync(DIST_DIR, { recursive: true });
+
+for (const item of PUBLIC_ITEMS) {
+  const srcPath = path.join(ROOT_DIR, item);
+  if (!fs.existsSync(srcPath)) continue;
+  const destPath = path.join(DIST_DIR, item);
+  fs.cpSync(srcPath, destPath, { recursive: true });
+}
+
+// 3. Ensure dist/static/js/firebase-config.js is freshly written
+fs.mkdirSync(path.dirname(DIST_OUTPUT_PATH), { recursive: true });
+fs.writeFileSync(DIST_OUTPUT_PATH, outputSource, "utf8");
+
+console.log(`[build-config] Generated ${path.relative(ROOT_DIR, LOCAL_OUTPUT_PATH)} and built ${path.relative(ROOT_DIR, DIST_DIR)}/`);

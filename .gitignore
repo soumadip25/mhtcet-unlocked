@@ -5,6 +5,7 @@
 static/js/firebase-config.js
 
 # Dependencies, build & hosting artifacts
+dist/
 node_modules/
 .netlify/
 
