@@ -79,6 +79,8 @@
   const historyWrapEl = document.getElementById("planner-history-wrap");
   const historyTbodyEl = document.getElementById("planner-history-tbody");
   let lastEvaluated = null;
+  let lastSavedSig = null;
+  let saveInFlight = false;
   document.getElementById("planner-loading").hidden = true;
 
   const syncStreamLabel = () => {
@@ -150,17 +152,52 @@
     };
     saveStatusEl.textContent = "";
     saveStatusEl.className = "save-status";
-    syncPlannerAuthButtons(getCurrentUser());
+
+    const currentUser = getCurrentUser();
+    syncPlannerAuthButtons(currentUser);
+    if (currentUser) {
+      savePlannerScore(lastEvaluated, { auto: true });
+    }
+  }
+
+  function buildScoreSignature(uid, data) {
+    return `${uid}|${data.stream}|${data.physics}|${data.chemistry}|${data.third}|${data.total}`;
   }
 
   function syncPlannerAuthButtons(user) {
-    if (!saveBtn || !loginPromptBtn) return;
     if (user) {
-      saveBtn.hidden = false;
-      loginPromptBtn.hidden = true;
+      if (saveBtn) {
+        saveBtn.hidden = false;
+        saveBtn.style.display = "";
+        const alreadySaved = Boolean(
+          lastEvaluated && lastSavedSig === buildScoreSignature(user.uid, lastEvaluated)
+        );
+        if (!saveInFlight) {
+          saveBtn.disabled = alreadySaved;
+          saveBtn.textContent = alreadySaved ? "Saved ✓" : "Save Score to My Account";
+        }
+      }
+      if (loginPromptBtn) {
+        loginPromptBtn.hidden = true;
+        loginPromptBtn.style.display = "none";
+      }
+      if (historyLoginBtn) {
+        historyLoginBtn.hidden = true;
+        historyLoginBtn.style.display = "none";
+      }
     } else {
-      saveBtn.hidden = true;
-      loginPromptBtn.hidden = false;
+      if (saveBtn) {
+        saveBtn.hidden = true;
+        saveBtn.style.display = "none";
+      }
+      if (loginPromptBtn) {
+        loginPromptBtn.hidden = false;
+        loginPromptBtn.style.display = "";
+      }
+      if (historyLoginBtn) {
+        historyLoginBtn.hidden = false;
+        historyLoginBtn.style.display = "";
+      }
     }
   }
 
@@ -233,49 +270,77 @@
     }
   }
 
-  saveBtn?.addEventListener("click", async () => {
-    const user = getCurrentUser();
-    if (!user || !lastEvaluated) return;
+  async function savePlannerScore(scoreData, { auto = false } = {}) {
+    if (!scoreData || saveInFlight) return;
+    const fb = await getFirebase().catch(() => null);
+    if (!fb) return;
+    const user = fb.auth.currentUser || getCurrentUser();
+    if (!user) return;
 
+    const scoreSig = buildScoreSignature(user.uid, scoreData);
+    if (scoreSig === lastSavedSig) {
+      saveBtn.hidden = false;
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saved ✓";
+      saveStatusEl.textContent = "✓ Score automatically saved to your account";
+      saveStatusEl.className = "save-status is-success";
+      return;
+    }
+
+    saveInFlight = true;
+    saveBtn.hidden = false;
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving...";
-    saveStatusEl.textContent = "Saving progress to Cloud Firestore...";
+    saveStatusEl.textContent = "Saving score to your account...";
     saveStatusEl.className = "save-status";
 
     try {
-      const fb = await getFirebase();
       await fb.firestoreSdk.addDoc(
         fb.firestoreSdk.collection(fb.db, "plannerProgress"),
         {
           uid: user.uid,
           email: user.email || "",
-          stream: lastEvaluated.stream,
-          physics: lastEvaluated.physics,
-          chemistry: lastEvaluated.chemistry,
-          thirdSubject: lastEvaluated.thirdName,
-          thirdScore: lastEvaluated.third,
-          total: lastEvaluated.total,
-          percentileBand: lastEvaluated.percentileBand,
+          stream: scoreData.stream,
+          physics: scoreData.physics,
+          chemistry: scoreData.chemistry,
+          thirdSubject: scoreData.thirdName,
+          thirdScore: scoreData.third,
+          total: scoreData.total,
+          percentileBand: scoreData.percentileBand,
           createdAt: fb.firestoreSdk.serverTimestamp()
         }
       );
-      saveStatusEl.textContent = "Saved to your account!";
+      lastSavedSig = scoreSig;
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saved ✓";
+      saveStatusEl.textContent = auto
+        ? "✓ Score automatically saved to your account"
+        : "✓ Score saved to your account";
       saveStatusEl.className = "save-status is-success";
       await loadPlannerHistory(user);
     } catch (err) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Retry Save";
       saveStatusEl.textContent = err?.code === "permission-denied"
         ? "Permission denied. Check Firestore rules."
-        : "Could not save score. Please try again.";
+        : "Could not save score. Click Retry Save to try again.";
       saveStatusEl.className = "save-status is-error";
     } finally {
-      saveBtn.disabled = false;
-      saveBtn.textContent = "Save Score to My Account";
+      saveInFlight = false;
     }
+  }
+
+  saveBtn?.addEventListener("click", () => {
+    if (lastEvaluated) savePlannerScore(lastEvaluated, { auto: false });
   });
 
   onAuthChange((user) => {
+    if (!user) lastSavedSig = null;
     syncPlannerAuthButtons(user);
     loadPlannerHistory(user);
+    if (user && lastEvaluated && buildScoreSignature(user.uid, lastEvaluated) !== lastSavedSig) {
+      savePlannerScore(lastEvaluated, { auto: true });
+    }
   });
 
   form.addEventListener("submit", (e) => { e.preventDefault(); evaluatePlanner(); });
@@ -293,8 +358,10 @@
     resultEl.hidden = true;
     emptyEl.hidden = false;
     lastEvaluated = null;
+    lastSavedSig = null;
     saveStatusEl.textContent = "";
     saveStatusEl.className = "save-status";
+    syncPlannerAuthButtons(getCurrentUser());
   });
 
   const streamTabsEl = document.getElementById("cutoff-stream-tabs");

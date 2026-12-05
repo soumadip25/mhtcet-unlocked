@@ -142,6 +142,10 @@ input[type="reset"] {
   border: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .skip-link {
   position: absolute;
   top: -48px;

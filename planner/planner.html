@@ -101,7 +101,7 @@
                 <p id="res-diagnosis" class="result-diagnosis"></p>
                 <p id="res-next-step" class="result-next"></p>
                 <div class="planner-cloud-bar">
-                  <button type="button" id="planner-save-btn" class="btn btn-primary">Save Score to My Account</button>
+                  <button type="button" id="planner-save-btn" class="btn btn-primary" hidden>Save Score to My Account</button>
                   <a id="planner-login-prompt" href="../auth/auth.html?redirect=/planner/planner.html" class="btn btn-secondary" hidden>Sign in to Save Score</a>
                   <span id="planner-save-status" class="save-status" aria-live="polite"></span>
                 </div>
@@ -118,7 +118,7 @@
                 <h2 id="planner-history-heading">Saved mock score progress</h2>
                 <p id="planner-history-sub" class="planner-history-sub">Sign in to save your mock scores and track percentile progress across sessions.</p>
               </div>
-              <a id="planner-history-login-btn" href="../auth/auth.html?redirect=/planner/planner.html" class="btn btn-secondary">Student Login</a>
+              <a id="planner-history-login-btn" href="../auth/auth.html?redirect=/planner/planner.html" class="btn btn-secondary" hidden>Student Login</a>
             </div>
 
             <div id="planner-history-loading" class="state-box" hidden>
@@ -130,7 +130,7 @@
             </div>
 
             <div id="planner-history-empty" class="state-box" hidden>
-              <p>No mock scores saved yet. Calculate a mock score above and click <strong>Save Score to My Account</strong>.</p>
+              <p>No mock scores saved yet. Calculate a mock score above to automatically save it to your account.</p>
             </div>
 
             <div id="planner-history-wrap" class="table-scroll" tabindex="0" aria-label="Saved mock score history" hidden>
