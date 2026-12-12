@@ -1,16 +1,33 @@
 (() => {
   "use strict";
 
-  // Add or reorder site navigation links here; every page renders header & footer from this list.
-  const NAV_ITEMS = [
-    { id: "home", label: "Home", href: "index.html" },
-    { id: "about", label: "About & Notes", href: "about/about.html" },
-    { id: "exam-pattern", label: "Exam Pattern", href: "exam-pattern/exam-pattern.html" },
-    { id: "roadmap", label: "CAP Roadmap", href: "roadmap/roadmap.html" },
-    { id: "planner", label: "Score Planner", href: "planner/planner.html" },
-    { id: "blogs", label: "Blogs", href: "blogs/blogs.html" },
-    { id: "join", label: "Contact Us", href: "join/join.html", cta: true }
-  ];
+  // Edit shared navigation, footer, and home contact strip content in SITE_SHARED_DATA without touching HTML.
+  const SITE_SHARED_DATA = {
+    brand: {
+      name: "MHTCET",
+      accent: "Unlocked",
+      fullName: "MHTCET Unlocked",
+      footerSummary: "Notes, question banks, and CAP guidance for Maharashtra students. Verify official schedules at ",
+      officialSiteLabel: "cetcell.mahacet.org",
+      officialSiteUrl: "https://cetcell.mahacet.org/"
+    },
+    navItems: [
+      { id: "home", label: "Home", href: "index.html" },
+      { id: "about", label: "About & Notes", href: "about/about.html" },
+      { id: "exam-pattern", label: "Exam Pattern", href: "exam-pattern/exam-pattern.html" },
+      { id: "roadmap", label: "CAP Roadmap", href: "roadmap/roadmap.html" },
+      { id: "planner", label: "Score Planner", href: "planner/planner.html" },
+      { id: "blogs", label: "Blogs", href: "blogs/blogs.html" },
+      { id: "join", label: "Contact Us", href: "join/join.html", cta: true }
+    ],
+    homeContact: {
+      heading: "Contact us",
+      description: "Questions about HSC Board or MHT-CET notes, CAP roadmaps, cutoff bands, or site issues? Reach out to our team directly.",
+      ctaLabel: "Contact Us",
+      ctaHref: "join/join.html"
+    }
+  };
+  const NAV_ITEMS = SITE_SHARED_DATA.navItems;
 
   const { root: basePath = ".", page: currentPage = "home" } = document.documentElement.dataset;
   const resolve = (p) => `${basePath}/${p}`;
@@ -270,9 +287,9 @@
     footer.replaceChildren(
       el("div", { class: "container footer-inner" },
         el("div", { class: "footer-brand" },
-          el("strong", null, "MHTCET Unlocked"),
-          el("p", null, "Notes, question banks, and CAP guidance for Maharashtra students. Verify official schedules at ",
-            el("a", { href: "https://cetcell.mahacet.org/", target: "_blank", rel: "noopener noreferrer" }, "cetcell.mahacet.org"), "."
+          el("strong", null, SITE_SHARED_DATA.brand.fullName),
+          el("p", null, SITE_SHARED_DATA.brand.footerSummary,
+            el("a", { href: SITE_SHARED_DATA.brand.officialSiteUrl, target: "_blank", rel: "noopener noreferrer" }, SITE_SHARED_DATA.brand.officialSiteLabel), "."
           )
         ),
         el("nav", { class: "footer-nav", "aria-label": "Footer navigation" },
@@ -284,6 +301,18 @@
           el("img", { src: LOGO_URL, alt: "MHTCET Unlocked logo", width: 64, height: 64, class: "footer-logo" })
         )
       )
+    );
+  }
+
+  const homeContactStrip = document.getElementById("home-contact-strip");
+  if (homeContactStrip) {
+    const hc = SITE_SHARED_DATA.homeContact;
+    homeContactStrip.replaceChildren(
+      el("div", null,
+        el("h2", null, hc.heading),
+        el("p", null, hc.description)
+      ),
+      el("a", { href: resolve(hc.ctaHref), class: "btn btn-primary" }, hc.ctaLabel)
     );
   }
 

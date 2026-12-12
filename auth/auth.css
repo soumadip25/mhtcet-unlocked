@@ -95,6 +95,18 @@
   color: var(--primary);
 }
 
+.forgot-password-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}
+
+.forgot-password-btn {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
 .auth-target-note {
   font-size: 0.92rem;
   margin-bottom: 1rem;

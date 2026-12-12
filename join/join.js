@@ -1,36 +1,43 @@
 (() => {
   "use strict";
   const { el, getFirebase, onAuthChange, getCurrentUser } = window.MHTCET;
-  const TARGET_EMAIL = "ssoumadip2@gmail.com";
+  // Edit contact topics, categories, and direct channels in JOIN_DATA without touching join.html.
+  const JOIN_DATA = {
+    targetEmail: "ssoumadip2@gmail.com",
+    topics: [
+      {
+        value: "General Question",
+        label: "General Question",
+        title: "Exam & Admission Questions",
+        description: "Ask about MHT-CET eligibility, HSC Board overlap, CAP verification steps, or using the score planner."
+      },
+      {
+        value: "Notes & Question Bank Request",
+        label: "Notes & Question Bank Request",
+        title: "Notes & Question Bank Requests",
+        description: "Request specific HSC Board or MHT-CET chapter notes, question banks, or flag syllabus corrections."
+      },
+      {
+        value: "Feedback / Complaint",
+        label: "Feedback / Complaint",
+        title: "Feedback & Issue Reports",
+        description: "Report broken links, formula typos, cutoff discrepancies, or share suggestions to improve the website."
+      }
+    ],
+    extraCategories: [
+      { value: "CAP Roadmap / Cutoff Correction", label: "CAP Roadmap / Cutoff Correction" }
+    ],
+    // TODO: Set your public contact email and Instagram profile URL in channels below.
+    channels: [
+      { label: "Email", display: "mhtcetunlocked@gmail.com", href: "mhtcetunlocked@gmail.com" },
+      { label: "Instagram", display: "INSTAGRAM", href: "https://www.instagram.com/mhtcetunlocked?bqrl=MXQ3YzR6ZTZpNWVqeA==", external: true }
+    ]
+  };
 
-  // Paste a new contact topic object here without editing join.html.
-  const FEEDBACK_TOPICS_DATA = [
-    {
-      value: "General Question",
-      label: "General Question",
-      title: "Exam & Admission Questions",
-      description: "Ask about MHT-CET eligibility, HSC Board overlap, CAP verification steps, or using the score planner."
-    },
-    {
-      value: "Notes & Question Bank Request",
-      label: "Notes & Question Bank Request",
-      title: "Notes & Question Bank Requests",
-      description: "Request specific HSC Board or MHT-CET chapter notes, question banks, or flag syllabus corrections."
-    },
-    {
-      value: "Feedback / Complaint",
-      label: "Feedback / Complaint",
-      title: "Feedback & Issue Reports",
-      description: "Report broken links, formula typos, cutoff discrepancies, or share suggestions to improve the website."
-    }
-  ];
-  const EXTRA_CATEGORIES = [{ value: "CAP Roadmap / Cutoff Correction", label: "CAP Roadmap / Cutoff Correction" }];
-
-  // TODO: Set your public contact email and Instagram profile URL in CONTACT_CHANNELS_DATA below.
-  const CONTACT_CHANNELS_DATA = [
-    { label: "Email", display: "mhtcetunlocked@gmail.com", href: "mhtcetunlocked@gmail.com" },
-    { label: "Instagram", display: "INSTAGRAM", href: "https://www.instagram.com/mhtcetunlocked?bqrl=MXQ3YzR6ZTZpNWVqeA==", external: true }
-  ];
+  const TARGET_EMAIL = JOIN_DATA.targetEmail;
+  const FEEDBACK_TOPICS_DATA = JOIN_DATA.topics;
+  const EXTRA_CATEGORIES = JOIN_DATA.extraCategories;
+  const CONTACT_CHANNELS_DATA = JOIN_DATA.channels;
 
   document.getElementById("feedback-topics-list")?.replaceChildren(...FEEDBACK_TOPICS_DATA.map((t) =>
     el("article", { class: "role-item" }, el("h3", null, t.title), el("p", null, t.description))

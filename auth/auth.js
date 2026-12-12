@@ -17,6 +17,7 @@
   const loginLockoutMsg = document.getElementById("login-lockout-msg");
   const resendWrap = document.getElementById("resend-verification-wrap");
   const resendBtn = document.getElementById("resend-verification-btn");
+  const forgotPasswordBtn = document.getElementById("forgot-password-btn");
 
   const registerName = document.getElementById("register-name");
   const registerEmail = document.getElementById("register-email");
@@ -40,9 +41,11 @@
     "sharklasers.com"
   ]);
   const LOGIN_GUARD_KEY = "mhtcet_auth_rate_limit_v1";
+  const RESET_GUARD_KEY = "mhtcet_reset_cooldown_v1";
   const MAX_FAILED_ATTEMPTS = 5;
   const FIRST_LOCKOUT_MS = 60 * 1000;
   const ESCALATED_LOCKOUT_MS = 5 * 60 * 1000;
+  const RESET_COOLDOWN_MS = 60 * 1000;
   const MIN_SUBMIT_INTERVAL_MS = 1500;
 
   let authInFlight = false;
@@ -228,6 +231,31 @@
     syncLockoutUi(key);
   }
 
+  function getResetRemainingMs(email) {
+    const key = normalizeEmail(email);
+    if (!key) return 0;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RESET_GUARD_KEY) || "{}");
+      const until = Number(parsed?.[key] || 0);
+      return Number.isFinite(until) ? Math.max(0, until - Date.now()) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function setResetCooldown(email) {
+    const key = normalizeEmail(email);
+    if (!key) return;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RESET_GUARD_KEY) || "{}");
+      const map = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      map[key] = Date.now() + RESET_COOLDOWN_MS;
+      localStorage.setItem(RESET_GUARD_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage quota / private mode restrictions.
+    }
+  }
+
   function switchAuthTab(key) {
     clearAlerts();
     if (resendWrap) resendWrap.hidden = true;
@@ -266,7 +294,7 @@
 
   function setBusy(busy, activeLabel) {
     authInFlight = busy;
-    [registerSubmit, googleBtn, resendBtn].forEach((b) => {
+    [registerSubmit, googleBtn, resendBtn, forgotPasswordBtn].forEach((b) => {
       if (b) b.disabled = busy;
     });
     if (loginSubmit) {
@@ -277,6 +305,9 @@
     googleBtn.querySelector("span").textContent = busy && activeLabel === "google" ? "Connecting to Google..." : "Continue with Google";
     if (resendBtn) {
       resendBtn.textContent = busy && activeLabel === "resend" ? "Sending link..." : "Resend verification link";
+    }
+    if (forgotPasswordBtn) {
+      forgotPasswordBtn.textContent = busy && activeLabel === "reset" ? "Sending reset..." : "Forgot password?";
     }
   }
 
@@ -461,6 +492,62 @@
       lastAuthSubmitAt = Date.now();
       setBusy(false, null);
       syncLockoutUi(email);
+    }
+  });
+
+  forgotPasswordBtn?.addEventListener("click", async () => {
+    clearAlerts();
+    if (authInFlight) return;
+
+    const email = loginEmail.value.trim();
+    if (!email) {
+      loginEmail.setAttribute("aria-invalid", "true");
+      showError("Enter your email address above first, then click Forgot password.");
+      loginEmail.focus();
+      return;
+    }
+    if (!EMAIL_RE.test(email)) {
+      loginEmail.setAttribute("aria-invalid", "true");
+      showError("Enter a valid email address.");
+      loginEmail.focus();
+      return;
+    }
+    loginEmail.removeAttribute("aria-invalid");
+
+    const remainingMs = getResetRemainingMs(email);
+    if (remainingMs > 0) {
+      const secs = Math.max(1, Math.ceil(remainingMs / 1000));
+      showError(`Please wait ${secs}s before requesting another password reset email.`);
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastAuthSubmitAt < MIN_SUBMIT_INTERVAL_MS) {
+      showError("Please wait a moment before trying again.");
+      return;
+    }
+    lastAuthSubmitAt = now;
+
+    setBusy(true, "reset");
+    try {
+      const fb = await getFirebase();
+      await fb.authSdk.sendPasswordResetEmail(fb.auth, email);
+      setResetCooldown(email);
+      showSuccess("If an account exists for this email, a password reset link has been sent. Check your inbox and Spam folder.");
+    } catch (err) {
+      const code = err?.code || "";
+      if (code === "auth/user-not-found") {
+        setResetCooldown(email);
+        showSuccess("If an account exists for this email, a password reset link has been sent. Check your inbox and Spam folder.");
+      } else if (code === "auth/too-many-requests") {
+        setResetCooldown(email);
+        showError("Too many reset requests. Please try again later.");
+      } else {
+        showError(mapAuthError(err));
+      }
+    } finally {
+      lastAuthSubmitAt = Date.now();
+      setBusy(false, null);
     }
   });
 
