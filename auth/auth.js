@@ -15,6 +15,8 @@
   const loginPassword = document.getElementById("login-password");
   const loginSubmit = document.getElementById("login-submit");
   const loginLockoutMsg = document.getElementById("login-lockout-msg");
+  const resendWrap = document.getElementById("resend-verification-wrap");
+  const resendBtn = document.getElementById("resend-verification-btn");
 
   const registerName = document.getElementById("register-name");
   const registerEmail = document.getElementById("register-email");
@@ -25,6 +27,18 @@
   const profileLogoutBtn = document.getElementById("profile-logout-btn");
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const DISPOSABLE_EMAIL_DOMAINS = new Set([
+    "mailinator.com",
+    "tempmail.com",
+    "10minutemail.com",
+    "guerrillamail.com",
+    "yopmail.com",
+    "trashmail.com",
+    "throwawaymail.com",
+    "fakeinbox.com",
+    "getnada.com",
+    "sharklasers.com"
+  ]);
   const LOGIN_GUARD_KEY = "mhtcet_auth_rate_limit_v1";
   const MAX_FAILED_ATTEMPTS = 5;
   const FIRST_LOCKOUT_MS = 60 * 1000;
@@ -59,6 +73,17 @@
   function clearAlerts() {
     errorBox.hidden = true;
     successBox.hidden = true;
+  }
+
+  function isDisposableEmail(email) {
+    const parts = normalizeEmail(email).split("@");
+    const domain = parts[1] || "";
+    if (!domain) return false;
+    if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) return true;
+    for (const blocked of DISPOSABLE_EMAIL_DOMAINS) {
+      if (domain.endsWith(`.${blocked}`)) return true;
+    }
+    return false;
   }
 
   function mapAuthError(err) {
@@ -205,6 +230,7 @@
 
   function switchAuthTab(key) {
     clearAlerts();
+    if (resendWrap) resendWrap.hidden = true;
     tabs.forEach((tab) => {
       const active = tab.dataset.authTab === key;
       tab.classList.toggle("is-active", active);
@@ -240,7 +266,7 @@
 
   function setBusy(busy, activeLabel) {
     authInFlight = busy;
-    [registerSubmit, googleBtn].forEach((b) => {
+    [registerSubmit, googleBtn, resendBtn].forEach((b) => {
       if (b) b.disabled = busy;
     });
     if (loginSubmit) {
@@ -249,6 +275,9 @@
     loginSubmit.textContent = busy && activeLabel === "login" ? "Signing in..." : "Login to Account";
     registerSubmit.textContent = busy && activeLabel === "register" ? "Creating account..." : "Create Account";
     googleBtn.querySelector("span").textContent = busy && activeLabel === "google" ? "Connecting to Google..." : "Continue with Google";
+    if (resendBtn) {
+      resendBtn.textContent = busy && activeLabel === "resend" ? "Sending link..." : "Resend verification link";
+    }
   }
 
   async function saveUserProfileIfNew(fb, user, explicitName) {
@@ -292,7 +321,7 @@
 
   function renderProfile(user) {
     loadingBox.hidden = true;
-    if (user && !redirectPending) {
+    if (user && user.emailVerified && !redirectPending) {
       const explicitRedirect = getSafeRedirectTarget();
       if (explicitRedirect) {
         user.getIdToken().then((token) => {
@@ -322,18 +351,22 @@
           // Keep Auth profile fields if Firestore read is unavailable.
         }
       }).catch(() => {});
-    } else if (!user) {
+    } else if (!user || !user.emailVerified) {
       signedInBox.hidden = true;
       formsWrap.hidden = false;
     }
   }
 
-  loginEmail.addEventListener("input", () => syncLockoutUi(loginEmail.value));
+  loginEmail.addEventListener("input", () => {
+    syncLockoutUi(loginEmail.value);
+    if (resendWrap) resendWrap.hidden = true;
+  });
   loginEmail.addEventListener("change", () => syncLockoutUi(loginEmail.value));
 
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAlerts();
+    if (resendWrap) resendWrap.hidden = true;
     if (authInFlight) return;
 
     const email = loginEmail.value.trim();
@@ -363,9 +396,23 @@
     lastAuthSubmitAt = now;
 
     setBusy(true, "login");
+    window.MHTCET.setAuthTransactionActive?.(true);
+    let fbRef = null;
     try {
       const fb = await getFirebase();
+      fbRef = fb;
       const cred = await fb.authSdk.signInWithEmailAndPassword(fb.auth, email, password);
+      if (typeof cred.user.reload === "function") {
+        await cred.user.reload();
+      }
+      if (!cred.user.emailVerified) {
+        await fb.authSdk.signOut(fb.auth);
+        window.MHTCET.clearSessionCookie?.();
+        window.MHTCET.refreshAuthUI?.();
+        showError("Email not verified yet. Please click the verification link sent to your inbox.");
+        if (resendWrap) resendWrap.hidden = false;
+        return;
+      }
       resetLoginAttempts(email);
       showSuccess("Signed in successfully. Redirecting...");
       await completeAuthRedirect(cred.user);
@@ -382,6 +429,76 @@
       }
       showError(mapAuthError(err));
     } finally {
+      if (fbRef?.auth?.currentUser && !fbRef.auth.currentUser.emailVerified) {
+        try { await fbRef.authSdk.signOut(fbRef.auth); } catch { /* ignore */ }
+        window.MHTCET.clearSessionCookie?.();
+      }
+      window.MHTCET.setAuthTransactionActive?.(false);
+      lastAuthSubmitAt = Date.now();
+      setBusy(false, null);
+      syncLockoutUi(email);
+    }
+  });
+
+  resendBtn?.addEventListener("click", async () => {
+    clearAlerts();
+    if (authInFlight) return;
+
+    const email = loginEmail.value.trim();
+    const password = loginPassword.value;
+    if (!EMAIL_RE.test(email) || !password) {
+      showError("Enter your registered email and password above, then click Resend verification link.");
+      return;
+    }
+    if (syncLockoutUi(email)) {
+      showError("Login is temporarily locked due to repeated failed attempts. Please wait for the timer to expire.");
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastAuthSubmitAt < MIN_SUBMIT_INTERVAL_MS) {
+      showError("Please wait a moment before trying again.");
+      return;
+    }
+    lastAuthSubmitAt = now;
+
+    setBusy(true, "resend");
+    window.MHTCET.setAuthTransactionActive?.(true);
+    let fbRef = null;
+    try {
+      const fb = await getFirebase();
+      fbRef = fb;
+      const cred = await fb.authSdk.signInWithEmailAndPassword(fb.auth, email, password);
+      if (typeof cred.user.reload === "function") {
+        await cred.user.reload();
+      }
+      if (cred.user.emailVerified) {
+        resetLoginAttempts(email);
+        if (resendWrap) resendWrap.hidden = true;
+        showSuccess("Your email is already verified! Signing you in...");
+        await completeAuthRedirect(cred.user);
+        return;
+      }
+      if (typeof fb.authSdk.sendEmailVerification === "function") {
+        await fb.authSdk.sendEmailVerification(cred.user);
+      }
+      await fb.authSdk.signOut(fb.auth);
+      window.MHTCET.clearSessionCookie?.();
+      window.MHTCET.refreshAuthUI?.();
+      if (resendWrap) resendWrap.hidden = true;
+      showSuccess("Verification link re-sent to your email! Open your inbox (and Spam folder) and click the link before logging in.");
+    } catch (err) {
+      const code = err?.code || "";
+      if (code === "auth/too-many-requests") {
+        recordFailedLoginAttempt(email, true);
+      }
+      showError(mapAuthError(err));
+    } finally {
+      if (fbRef?.auth?.currentUser && !fbRef.auth.currentUser.emailVerified) {
+        try { await fbRef.authSdk.signOut(fbRef.auth); } catch { /* ignore */ }
+        window.MHTCET.clearSessionCookie?.();
+      }
+      window.MHTCET.setAuthTransactionActive?.(false);
       lastAuthSubmitAt = Date.now();
       setBusy(false, null);
       syncLockoutUi(email);
@@ -409,6 +526,13 @@
       return;
     }
 
+    if (isDisposableEmail(email)) {
+      registerEmail.setAttribute("aria-invalid", "true");
+      showError("Disposable or temporary email addresses are not allowed. Please use a valid personal email.");
+      registerEmail.focus();
+      return;
+    }
+
     const now = Date.now();
     if (now - lastAuthSubmitAt < MIN_SUBMIT_INTERVAL_MS) {
       showError("Please wait a moment before trying again.");
@@ -417,22 +541,36 @@
     lastAuthSubmitAt = now;
 
     setBusy(true, "register");
+    window.MHTCET.setAuthTransactionActive?.(true);
+    let fbRef = null;
     try {
       const fb = await getFirebase();
+      fbRef = fb;
       const cred = await fb.authSdk.createUserWithEmailAndPassword(fb.auth, email, password);
       await fb.authSdk.updateProfile(cred.user, { displayName: name });
       await saveUserProfileIfNew(fb, cred.user, name);
       if (typeof fb.authSdk.sendEmailVerification === "function") {
-        fb.authSdk.sendEmailVerification(cred.user).catch(() => {});
+        await fb.authSdk.sendEmailVerification(cred.user);
       }
+      await fb.authSdk.signOut(fb.auth);
+      window.MHTCET.clearSessionCookie?.();
       window.MHTCET.refreshAuthUI?.();
-      showSuccess("Account created! We sent an optional verification link to your email. Redirecting...");
-      await completeAuthRedirect(cred.user);
+      registerForm.reset();
+      switchAuthTab("login");
+      loginEmail.value = email;
+      if (resendWrap) resendWrap.hidden = true;
+      showSuccess("Verification link sent to your email! Open your inbox (and Spam folder) and click the link before logging in.");
     } catch (err) {
       showError(mapAuthError(err));
     } finally {
+      if (fbRef?.auth?.currentUser && !fbRef.auth.currentUser.emailVerified) {
+        try { await fbRef.authSdk.signOut(fbRef.auth); } catch { /* ignore */ }
+        window.MHTCET.clearSessionCookie?.();
+      }
+      window.MHTCET.setAuthTransactionActive?.(false);
       lastAuthSubmitAt = Date.now();
       setBusy(false, null);
+      syncLockoutUi(loginEmail.value);
     }
   });
 
@@ -450,6 +588,12 @@
       const fb = await getFirebase();
       const provider = new fb.authSdk.GoogleAuthProvider();
       const cred = await fb.authSdk.signInWithPopup(fb.auth, provider);
+      if (!cred.user.emailVerified) {
+        await fb.authSdk.signOut(fb.auth);
+        window.MHTCET.clearSessionCookie?.();
+        showError("Your Google account email must be verified before signing in.");
+        return;
+      }
       await saveUserProfileIfNew(fb, cred.user, cred.user.displayName);
       showSuccess("Signed in with Google. Redirecting...");
       await completeAuthRedirect(cred.user);

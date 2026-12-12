@@ -42,7 +42,7 @@
   }
 
   async function syncFreshTokenOrLogout(fb, user) {
-    if (!user) {
+    if (!user || !user.emailVerified) {
       clearSessionCookie();
       return false;
     }
@@ -90,6 +90,7 @@
   let firebasePromise = null;
   let currentUser = null;
   let authInitialized = false;
+  let authTransactionActive = false;
   const authListeners = new Set();
 
   function getFirebase() {
@@ -103,6 +104,25 @@
         }
 
         fb.authSdk.onAuthStateChanged(fb.auth, async (user) => {
+          if (user && !user.emailVerified) {
+            clearSessionCookie();
+            currentUser = null;
+            authInitialized = true;
+            if (!authTransactionActive) {
+              try { await fb.authSdk.signOut(fb.auth); } catch { /* ignore */ }
+            }
+            renderNavAuth(null);
+            authListeners.forEach((cb) => {
+              try { cb(null); } catch { /* listener error isolated */ }
+            });
+            if (!isPublicRoute()) {
+              redirectToLogin();
+              return;
+            }
+            document.documentElement.style.visibility = "visible";
+            return;
+          }
+
           const validSession = user ? await syncFreshTokenOrLogout(fb, user) : false;
           currentUser = validSession ? user : null;
           authInitialized = true;
@@ -305,6 +325,7 @@
     onAuthChange,
     setSessionCookie,
     clearSessionCookie,
+    setAuthTransactionActive: (active) => { authTransactionActive = Boolean(active); },
     refreshAuthUI: () => renderNavAuth(currentUser),
     getCurrentUser: () => currentUser
   };

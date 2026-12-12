@@ -209,7 +209,7 @@
   }
 
   async function loadPlannerHistory(user) {
-    if (!user) {
+    if (!user || !user.emailVerified) {
       historySubEl.textContent = "Sign in to save your mock scores and track percentile progress across sessions.";
       historyLoginBtn.hidden = false;
       historyLoadingEl.hidden = true;
@@ -275,7 +275,7 @@
     const fb = await getFirebase().catch(() => null);
     if (!fb) return;
     const user = fb.auth.currentUser || getCurrentUser();
-    if (!user) return;
+    if (!user || !user.emailVerified) return;
 
     const scoreSig = buildScoreSignature(user.uid, scoreData);
     if (scoreSig === lastSavedSig) {
@@ -335,6 +335,15 @@
   });
 
   onAuthChange((user) => {
+    if (user && !user.emailVerified) {
+      lastSavedSig = null;
+      syncPlannerAuthButtons(null);
+      loadPlannerHistory(null);
+      window.MHTCET.clearSessionCookie?.();
+      getFirebase().then(({ auth, authSdk }) => authSdk.signOut(auth)).catch(() => {});
+      window.location.replace("../auth/auth.html?redirect=/planner/planner.html");
+      return;
+    }
     if (!user) lastSavedSig = null;
     syncPlannerAuthButtons(user);
     loadPlannerHistory(user);
