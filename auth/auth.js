@@ -14,6 +14,7 @@
   const loginEmail = document.getElementById("login-email");
   const loginPassword = document.getElementById("login-password");
   const loginSubmit = document.getElementById("login-submit");
+  const loginLockoutMsg = document.getElementById("login-lockout-msg");
 
   const registerName = document.getElementById("register-name");
   const registerEmail = document.getElementById("register-email");
@@ -24,6 +25,15 @@
   const profileLogoutBtn = document.getElementById("profile-logout-btn");
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const LOGIN_GUARD_KEY = "mhtcet_auth_rate_limit_v1";
+  const MAX_FAILED_ATTEMPTS = 5;
+  const FIRST_LOCKOUT_MS = 60 * 1000;
+  const ESCALATED_LOCKOUT_MS = 5 * 60 * 1000;
+  const MIN_SUBMIT_INTERVAL_MS = 1500;
+
+  let authInFlight = false;
+  let lastAuthSubmitAt = 0;
+  let lockoutTimerId = null;
 
   function showError(messages) {
     successBox.hidden = true;
@@ -56,19 +66,141 @@
     const map = {
       "auth/invalid-email": "Enter a valid email address.",
       "auth/user-disabled": "This account has been disabled.",
-      "auth/user-not-found": "Incorrect email or password. Please check and try again.",
-      "auth/wrong-password": "Incorrect email or password. Please check and try again.",
-      "auth/invalid-credential": "Incorrect email or password. Please check and try again.",
+      "auth/user-not-found": "Invalid email or password.",
+      "auth/wrong-password": "Invalid email or password.",
+      "auth/invalid-credential": "Invalid email or password.",
       "auth/email-already-in-use": "An account with this email already exists. Try logging in instead.",
       "auth/weak-password": "Password must be at least 6 characters long.",
       "auth/popup-closed-by-user": "Google sign-in was cancelled before completion.",
       "auth/popup-blocked": "Popup was blocked by your browser. Allow popups and try again.",
       "auth/unauthorized-domain": "This domain is not authorized in Firebase Authentication settings.",
       "auth/operation-not-allowed": "This sign-in provider is not enabled in Firebase Authentication.",
-      "auth/too-many-requests": "Too many unsuccessful attempts. Please wait a few minutes before trying again.",
+      "auth/too-many-requests": "Too many failed login attempts. Account login is temporarily locked for 5 minutes.",
       "auth/network-request-failed": "Network error. Check your internet connection and try again."
     };
     return map[code] || err?.message || "Authentication failed. Please try again.";
+  }
+
+  function normalizeEmail(email) {
+    return (email || "").trim().toLowerCase();
+  }
+
+  function readGuardMap() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LOGIN_GUARD_KEY) || "{}");
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeGuardMap(map) {
+    try {
+      localStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage quota / private mode restrictions.
+    }
+  }
+
+  function getEntry(email) {
+    const key = normalizeEmail(email);
+    if (!key) return { count: 0, lockouts: 0, lockoutUntil: 0 };
+    const map = readGuardMap();
+    const rec = map[key];
+    if (!rec || typeof rec !== "object") return { count: 0, lockouts: 0, lockoutUntil: 0 };
+    return {
+      count: Number.isFinite(rec.count) ? rec.count : 0,
+      lockouts: Number.isFinite(rec.lockouts) ? rec.lockouts : 0,
+      lockoutUntil: Number.isFinite(rec.lockoutUntil) ? rec.lockoutUntil : 0
+    };
+  }
+
+  function getLockoutRemainingMs(email) {
+    const entry = getEntry(email);
+    return Math.max(0, entry.lockoutUntil - Date.now());
+  }
+
+  function formatCountdown(ms) {
+    const totalSec = Math.max(1, Math.ceil(ms / 1000));
+    if (totalSec < 60) return `${totalSec}s`;
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  }
+
+  function stopLockoutTimer() {
+    if (lockoutTimerId !== null) {
+      window.clearInterval(lockoutTimerId);
+      lockoutTimerId = null;
+    }
+  }
+
+  function syncLockoutUi(email = loginEmail.value) {
+    const remaining = getLockoutRemainingMs(email);
+    if (remaining > 0) {
+      loginLockoutMsg.hidden = false;
+      loginLockoutMsg.textContent = `Too many failed attempts. Try again in ${formatCountdown(remaining)}.`;
+      loginSubmit.disabled = true;
+      if (lockoutTimerId === null) {
+        lockoutTimerId = window.setInterval(() => {
+          const left = getLockoutRemainingMs(loginEmail.value);
+          if (left <= 0) {
+            stopLockoutTimer();
+            loginLockoutMsg.hidden = true;
+            loginLockoutMsg.textContent = "";
+            if (!authInFlight) loginSubmit.disabled = false;
+          } else {
+            loginLockoutMsg.textContent = `Too many failed attempts. Try again in ${formatCountdown(left)}.`;
+            loginSubmit.disabled = true;
+          }
+        }, 1000);
+      }
+      return true;
+    }
+
+    stopLockoutTimer();
+    loginLockoutMsg.hidden = true;
+    loginLockoutMsg.textContent = "";
+    if (!authInFlight) loginSubmit.disabled = false;
+    return false;
+  }
+
+  function recordFailedLoginAttempt(email, forceFiveMinutes = false) {
+    const key = normalizeEmail(email);
+    if (!key) return;
+    const map = readGuardMap();
+    const prev = getEntry(key);
+    const nextCount = prev.count + 1;
+    let nextLockouts = prev.lockouts;
+    let nextLockoutUntil = prev.lockoutUntil;
+
+    if (forceFiveMinutes) {
+      nextLockouts = Math.max(1, prev.lockouts + 1);
+      nextLockoutUntil = Date.now() + ESCALATED_LOCKOUT_MS;
+    } else if (nextCount >= MAX_FAILED_ATTEMPTS) {
+      const duration = prev.lockouts >= 1 ? ESCALATED_LOCKOUT_MS : FIRST_LOCKOUT_MS;
+      nextLockouts = prev.lockouts + 1;
+      nextLockoutUntil = Date.now() + duration;
+    }
+
+    map[key] = {
+      count: nextCount,
+      lockouts: nextLockouts,
+      lockoutUntil: nextLockoutUntil
+    };
+    writeGuardMap(map);
+    syncLockoutUi(key);
+  }
+
+  function resetLoginAttempts(email) {
+    const key = normalizeEmail(email);
+    if (!key) return;
+    const map = readGuardMap();
+    if (key in map) {
+      delete map[key];
+      writeGuardMap(map);
+    }
+    syncLockoutUi(key);
   }
 
   function switchAuthTab(key) {
@@ -107,9 +239,13 @@
   });
 
   function setBusy(busy, activeLabel) {
-    [loginSubmit, registerSubmit, googleBtn].forEach((b) => {
+    authInFlight = busy;
+    [registerSubmit, googleBtn].forEach((b) => {
       if (b) b.disabled = busy;
     });
+    if (loginSubmit) {
+      loginSubmit.disabled = busy || getLockoutRemainingMs(loginEmail.value) > 0;
+    }
     loginSubmit.textContent = busy && activeLabel === "login" ? "Signing in..." : "Login to Account";
     registerSubmit.textContent = busy && activeLabel === "register" ? "Creating account..." : "Create Account";
     googleBtn.querySelector("span").textContent = busy && activeLabel === "google" ? "Connecting to Google..." : "Continue with Google";
@@ -192,11 +328,21 @@
     }
   }
 
+  loginEmail.addEventListener("input", () => syncLockoutUi(loginEmail.value));
+  loginEmail.addEventListener("change", () => syncLockoutUi(loginEmail.value));
+
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAlerts();
+    if (authInFlight) return;
+
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
+
+    if (syncLockoutUi(email)) {
+      showError("Login is temporarily locked due to repeated failed attempts. Please wait for the timer to expire.");
+      return;
+    }
 
     const checks = [
       [loginEmail, EMAIL_RE.test(email), "Enter a valid email address."],
@@ -209,22 +355,44 @@
       return;
     }
 
+    const now = Date.now();
+    if (now - lastAuthSubmitAt < MIN_SUBMIT_INTERVAL_MS) {
+      showError("Please wait a moment before trying again.");
+      return;
+    }
+    lastAuthSubmitAt = now;
+
     setBusy(true, "login");
     try {
       const fb = await getFirebase();
       const cred = await fb.authSdk.signInWithEmailAndPassword(fb.auth, email, password);
+      resetLoginAttempts(email);
       showSuccess("Signed in successfully. Redirecting...");
       await completeAuthRedirect(cred.user);
     } catch (err) {
+      const code = err?.code || "";
+      if (code === "auth/too-many-requests") {
+        recordFailedLoginAttempt(email, true);
+      } else if (
+        code === "auth/invalid-credential" ||
+        code === "auth/wrong-password" ||
+        code === "auth/user-not-found"
+      ) {
+        recordFailedLoginAttempt(email, false);
+      }
       showError(mapAuthError(err));
     } finally {
+      lastAuthSubmitAt = Date.now();
       setBusy(false, null);
+      syncLockoutUi(email);
     }
   });
 
   registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAlerts();
+    if (authInFlight) return;
+
     const name = registerName.value.trim();
     const email = registerEmail.value.trim();
     const password = registerPassword.value;
@@ -241,6 +409,13 @@
       return;
     }
 
+    const now = Date.now();
+    if (now - lastAuthSubmitAt < MIN_SUBMIT_INTERVAL_MS) {
+      showError("Please wait a moment before trying again.");
+      return;
+    }
+    lastAuthSubmitAt = now;
+
     setBusy(true, "register");
     try {
       const fb = await getFirebase();
@@ -256,12 +431,20 @@
     } catch (err) {
       showError(mapAuthError(err));
     } finally {
+      lastAuthSubmitAt = Date.now();
       setBusy(false, null);
     }
   });
 
   googleBtn.addEventListener("click", async () => {
     clearAlerts();
+    if (authInFlight) return;
+    const now = Date.now();
+    if (now - lastAuthSubmitAt < MIN_SUBMIT_INTERVAL_MS) {
+      showError("Please wait a moment before trying again.");
+      return;
+    }
+    lastAuthSubmitAt = now;
     setBusy(true, "google");
     try {
       const fb = await getFirebase();
@@ -273,6 +456,7 @@
     } catch (err) {
       showError(mapAuthError(err));
     } finally {
+      lastAuthSubmitAt = Date.now();
       setBusy(false, null);
     }
   });
@@ -293,6 +477,7 @@
   });
 
   if (window.location.hash === "#register") switchAuthTab("register");
+  syncLockoutUi(loginEmail.value);
 
   loadingBox.hidden = false;
   formsWrap.hidden = true;
