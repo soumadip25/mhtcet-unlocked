@@ -280,18 +280,36 @@
     }
   }
 
-  async function saveUserProfileIfNew(fb, user, explicitName) {
+  async function ensureUserProfile(fb, user, explicitName) {
     const { db, firestoreSdk } = fb;
     const userRef = firestoreSdk.doc(db, "users", user.uid);
     const snap = await firestoreSdk.getDoc(userRef);
+    const fallbackName = (explicitName || user.displayName || "Student").trim();
     if (!snap.exists()) {
-      await firestoreSdk.setDoc(userRef, {
-        name: (explicitName || user.displayName || "Student").trim(),
-        email: user.email || "",
-        targetExam: "MHT-CET",
-        createdAt: firestoreSdk.serverTimestamp()
-      });
+      await firestoreSdk.setDoc(
+        userRef,
+        {
+          name: fallbackName,
+          email: user.email || "",
+          targetExam: "MHT-CET",
+          createdAt: firestoreSdk.serverTimestamp()
+        },
+        { merge: true }
+      );
+      return;
     }
+
+    const existing = snap.data() || {};
+    await firestoreSdk.setDoc(
+      userRef,
+      {
+        name: existing.name || fallbackName,
+        email: existing.email || user.email || "",
+        targetExam: existing.targetExam || "MHT-CET",
+        ...(existing.createdAt ? {} : { createdAt: firestoreSdk.serverTimestamp() })
+      },
+      { merge: true }
+    );
   }
 
   function getSafeRedirectTarget() {
@@ -413,6 +431,12 @@
         if (resendWrap) resendWrap.hidden = false;
         return;
       }
+      await cred.user.getIdToken(true);
+      try {
+        await ensureUserProfile(fb, cred.user, cred.user.displayName);
+      } catch {
+        // Non-blocking: profile check shouldn't block verified sign-in.
+      }
       resetLoginAttempts(email);
       showSuccess("Signed in successfully. Redirecting...");
       await completeAuthRedirect(cred.user);
@@ -473,6 +497,12 @@
         await cred.user.reload();
       }
       if (cred.user.emailVerified) {
+        await cred.user.getIdToken(true);
+        try {
+          await ensureUserProfile(fb, cred.user, cred.user.displayName);
+        } catch {
+          // Non-blocking on login.
+        }
         resetLoginAttempts(email);
         if (resendWrap) resendWrap.hidden = true;
         showSuccess("Your email is already verified! Signing you in...");
@@ -548,9 +578,13 @@
       fbRef = fb;
       const cred = await fb.authSdk.createUserWithEmailAndPassword(fb.auth, email, password);
       await fb.authSdk.updateProfile(cred.user, { displayName: name });
-      await saveUserProfileIfNew(fb, cred.user, name);
       if (typeof fb.authSdk.sendEmailVerification === "function") {
         await fb.authSdk.sendEmailVerification(cred.user);
+      }
+      try {
+        await ensureUserProfile(fb, cred.user, name);
+      } catch {
+        // Non-blocking: profile will be created/merged on verified login.
       }
       await fb.authSdk.signOut(fb.auth);
       window.MHTCET.clearSessionCookie?.();
@@ -559,7 +593,7 @@
       switchAuthTab("login");
       loginEmail.value = email;
       if (resendWrap) resendWrap.hidden = true;
-      showSuccess("Verification link sent to your email! Open your inbox (and Spam folder) and click the link before logging in.");
+      showSuccess("Verification link sent! Check your inbox (and Spam folder), click the link, and then log in.");
     } catch (err) {
       showError(mapAuthError(err));
     } finally {
@@ -594,7 +628,12 @@
         showError("Your Google account email must be verified before signing in.");
         return;
       }
-      await saveUserProfileIfNew(fb, cred.user, cred.user.displayName);
+      await cred.user.getIdToken(true);
+      try {
+        await ensureUserProfile(fb, cred.user, cred.user.displayName);
+      } catch {
+        // Non-blocking: verified Google session can proceed.
+      }
       showSuccess("Signed in with Google. Redirecting...");
       await completeAuthRedirect(cred.user);
     } catch (err) {

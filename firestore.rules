@@ -2,10 +2,17 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-   function isSignedIn() {
-  return request.auth != null && request.auth.token.email_verified == true;
-}
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
 
     function isValidUserProfile(data) {
       return data.keys().hasOnly(["name", "email", "targetExam", "createdAt"])
@@ -110,39 +117,50 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Student profiles: each logged-in user can ONLY read/create/update their own document
-    // with exact schema & field allowlists; listing and deletion are disabled.
+    // Student profiles: newly signed-up owners can initialize their profile doc;
+    // updates require a verified email. Listing and deletion are disabled.
     match /users/{userId} {
-      allow get: if isSignedIn() && request.auth.uid == userId;
-      allow create: if isSignedIn()
-                    && request.auth.uid == userId
-                    && isValidUserProfile(request.resource.data);
-      allow update: if isSignedIn()
-                    && request.auth.uid == userId
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+                    && isValidUserProfile(request.resource.data)
+                    && request.resource.data.email == request.auth.token.email;
+      allow update: if isOwner(userId)
+                    && isVerified()
                     && isValidUserProfile(request.resource.data)
                     && request.resource.data.createdAt == resource.data.createdAt
                     && request.resource.data.email == resource.data.email;
       allow list, delete: if false;
 
-      // Deny unknown subcollections under user documents.
+      // User-scoped planner progress subcollection: verified owners only.
+      match /plannerProgress/{entryId} {
+        allow read: if isOwner(userId) && isVerified();
+        allow create: if isOwner(userId)
+                      && isVerified()
+                      && isValidPlannerProgress(request.resource.data);
+        allow update: if isOwner(userId)
+                      && isVerified()
+                      && isValidPlannerProgress(request.resource.data)
+                      && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId) && isVerified();
+      }
+
+      // Deny any other unknown subcollections under user documents.
       match /{subcollections}/{docId} {
         allow read, write: if false;
       }
     }
 
-    // Contact & Counselling submissions: authenticated users can submit their own record
-    // with strict field allowlists and string length caps; listing is disabled.
+    // Contact & Counselling submissions: verified users can submit and read only their own record.
     match /submissions/{submissionId} {
-      allow create: if isSignedIn() && isValidSubmission(request.resource.data);
-      allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && isVerified() && isValidSubmission(request.resource.data);
+      allow get: if isSignedIn() && isVerified() && resource.data.uid == request.auth.uid;
       allow list, update, delete: if false;
     }
 
-    // Score planner progress: authenticated students can create and read ONLY their own entries
-    // with strict integer score bounds (0 to 300) and allowed fields.
+    // Top-level plannerProgress collection: verified users can create and read only their own entries.
     match /plannerProgress/{entryId} {
-      allow create: if isSignedIn() && isValidPlannerProgress(request.resource.data);
-      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && isVerified() && isValidPlannerProgress(request.resource.data);
+      allow read: if isSignedIn() && isVerified() && resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
   }

@@ -334,13 +334,18 @@
     if (lastEvaluated) savePlannerScore(lastEvaluated, { auto: false });
   });
 
-  onAuthChange((user) => {
+  onAuthChange(async (user) => {
     if (user && !user.emailVerified) {
       lastSavedSig = null;
       syncPlannerAuthButtons(null);
       loadPlannerHistory(null);
       window.MHTCET.clearSessionCookie?.();
-      getFirebase().then(({ auth, authSdk }) => authSdk.signOut(auth)).catch(() => {});
+      try {
+        const { auth, authSdk } = await getFirebase();
+        await authSdk.signOut(auth);
+      } catch {
+        // Ignore sign-out errors during redirect.
+      }
       window.location.replace("../auth/auth.html?redirect=/planner/planner.html");
       return;
     }
